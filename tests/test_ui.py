@@ -4,6 +4,8 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
+from core import DownloadJob
+
 try:
     from app import DownloaderWindow, Gtk
 except ImportError:
@@ -12,9 +14,16 @@ except ImportError:
 
 @unittest.skipUnless(DownloaderWindow and Gtk.init_check()[0], "Serve un display GTK o Xvfb")
 class WindowTests(unittest.TestCase):
+    def setUp(self):
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        env = patch.dict(os.environ, XDG_STATE_HOME=directory.name, XDG_CONFIG_HOME=directory.name)
+        env.start()
+        self.addCleanup(env.stop)
+
     def test_playlist_formats_and_audio_in_window(self):
         with tempfile.TemporaryDirectory() as directory:
-            with patch.dict(os.environ, XDG_CONFIG_HOME=directory):
+            with patch.dict(os.environ, XDG_CONFIG_HOME=directory, XDG_STATE_HOME=directory):
                 window = DownloaderWindow()
                 self.addCleanup(window.destroy)
                 window.show_all()
@@ -36,13 +45,13 @@ class WindowTests(unittest.TestCase):
 
     def test_queue_continues_after_error_and_keeps_interrupted_job(self):
         with tempfile.TemporaryDirectory() as directory:
-            with patch.dict(os.environ, XDG_CONFIG_HOME=directory):
+            with patch.dict(os.environ, XDG_CONFIG_HOME=directory, XDG_STATE_HOME=directory):
                 window = DownloaderWindow()
                 self.addCleanup(window.destroy)
                 window.binary = "yt-dlp-test"
                 links = [f"https://example.com/{number}" for number in range(3)]
                 for link in links:
-                    window.append_queue(["--", link], "none", "Video")
+                    window.append_queue(DownloadJob(link, directory, "video", "best", True))
                 with patch.object(window, "start", return_value=True) as start:
                     window.start_queue()
                     self.assertEqual(start.call_args.args[0][-1], links[0])
@@ -67,10 +76,10 @@ class WindowTests(unittest.TestCase):
         window = DownloaderWindow()
         self.addCleanup(window.destroy)
         link = "https://example.com/video"
-        args = ["-f", "b", "--", link]
-        self.assertTrue(window.append_queue(args, "none", "Video"))
-        self.assertFalse(window.append_queue(args.copy(), "none", "Video"))
-        self.assertTrue(window.append_queue(["-f", "ba", "--", link], "none", "Audio"))
+        job = DownloadJob(link, "/tmp", "video", "best", True)
+        self.assertTrue(window.append_queue(job))
+        self.assertFalse(window.append_queue(DownloadJob(link, "/tmp", "video", "best", True)))
+        self.assertTrue(window.append_queue(DownloadJob(link, "/tmp", "audio", "best", True)))
         self.assertEqual(len(window.queue), 2)
 
     def test_paste_opens_the_batch_dialog_with_multiple_links(self):
@@ -80,3 +89,19 @@ class WindowTests(unittest.TestCase):
         with patch.object(window, "enqueue_links") as enqueue:
             window.set_pasted_link(None, clipboard)
             enqueue.assert_called_once_with(initial_text=clipboard)
+
+    def test_queue_restores_pending_links_and_clears_completed(self):
+        first = DownloaderWindow()
+        self.addCleanup(first.destroy)
+        pending = DownloadJob("https://example.com/pending", "/tmp", "video", "720", True)
+        done = DownloadJob("https://example.com/done", "/tmp", "audio", "best", True)
+        first.append_queue(pending)
+        first.append_queue(done)
+        first.queue[1][2] = "Completato"
+        first.remember_queue()
+        first.clear_completed()
+        self.assertEqual(len(first.queue), 1)
+        second = DownloaderWindow()
+        self.addCleanup(second.destroy)
+        self.assertEqual(len(second.queue), 1)
+        self.assertEqual(second.queue[0][3], pending)

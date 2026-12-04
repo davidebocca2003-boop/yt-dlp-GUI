@@ -20,8 +20,8 @@ from gi.repository import Gdk, GdkPixbuf, Gio, GLib, Gtk, Pango
 
 
 from core import (
-    app_data_dir, best_format_args, download_args, failure_message, format_choices,
-    is_web_url, load_preferences, playlist_rows, queued_links, save_preferences, thumbnails,
+    DownloadJob, app_data_dir, failure_message, format_choices,
+    is_web_url, load_preferences, load_queue, playlist_rows, queued_links, save_preferences, save_queue, thumbnails,
 )
 
 
@@ -173,6 +173,7 @@ class DownloaderWindow(Gtk.Window):
         queue_body.pack_start(actions, False, False, 0)
         self.remove_queue_button = self.button(actions, "Rimuovi selezionati", self.remove_queue_entries)
         self.retry_queue_button = self.button(actions, "Riprova errori", self.retry_queue_errors)
+        self.clear_done_button = self.button(actions, "Pulisci completati", self.clear_completed)
 
         self.progress = Gtk.ProgressBar()
         layout.pack_start(self.progress, False, False, 0)
@@ -185,6 +186,9 @@ class DownloaderWindow(Gtk.Window):
             "yt-dlp non trovato."
             if not self.binary else "Incolla un link per iniziare."
         )
+        for job, failed in load_queue():
+            self.queue.append([job.url, job.label, "Errore · Da riprovare" if failed else "In coda", job])
+        self.queue_panel.set_expanded(bool(len(self.queue)))
         self.quality.connect("changed", lambda *_: self.refresh())
         self.preview_selection(self.listing.get_selection())
         self.update_choices()
@@ -219,6 +223,7 @@ class DownloaderWindow(Gtk.Window):
             not busy and self.queue_list.get_selection().count_selected_rows() > 0
         )
         self.retry_queue_button.set_sensitive(not busy and any(row[2].startswith("Errore") for row in self.queue))
+        self.clear_done_button.set_sensitive(not busy and any(row[2] == "Completato" for row in self.queue))
         self.mode.set_sensitive(not busy)
         self.quality.set_sensitive(not busy and bool(self.choices))
         self.folder.set_sensitive(not busy)
@@ -400,33 +405,42 @@ class DownloaderWindow(Gtk.Window):
         if not folder:
             self.status.set_text("Scegli una cartella di destinazione.")
             return None
-        mode = self.mode.get_active_id()
-        label, format_args = self.choices[quality]
-        selected = tuple(row[1] for row in self.rows if row[0])
-        args = download_args(
-            self.loaded_url, folder, mode, quality, format_args, self.playlist_option(), selected
+        return DownloadJob(
+            self.loaded_url, folder, self.mode.get_active_id(), quality,
+            self.single_video.get_active(), tuple(row[1] for row in self.rows if row[0] and row[1]),
+            self.cookies.get_active_id(),
         )
-        return args, self.cookies.get_active_id(), f"{self.mode.get_active_text()} · {label}"
 
     def download(self, *_):
         job = self.selected_download()
         if job:
-            args, browser, _ = job
-            self.start(args, "Download in corso…", None, browser=browser)
+            self.start(job.arguments(self.can_merge), "Download in corso…", None, browser=job.browser)
 
-    def append_queue(self, args, browser, label):
-        job = (args, browser)
+    def append_queue(self, job):
         if any(row[2] == "In coda" and row[3] == job for row in self.queue):
             return False
-        self.queue.append([args[-1], label, "In coda", job])
+        self.queue.append([job.url, job.label, "In coda", job])
         self.queue_panel.set_expanded(True)
         return True
+
+    def remember_queue(self):
+        try:
+            save_queue(
+                (row[3], row[2].startswith("Errore")) for row in self.queue if row[2] != "Completato"
+            )
+        except OSError:
+            self.status.set_text("Impossibile salvare la coda. I link restano disponibili in questa finestra.")
 
     def enqueue_selection(self, *_):
         job = self.selected_download()
         if job:
-            added = self.append_queue(*job)
-            self.status.set_text("Selezione aggiunta alla coda." if added else "La selezione è già in coda.")
+            added = self.append_queue(job)
+            message = "Selezione aggiunta alla coda." if added else "La selezione è già in coda."
+            if added and job.browser != "none":
+                message += " Il link con cookie resta in questa finestra."
+            self.status.set_text(message)
+            if added:
+                self.remember_queue()
             self.refresh()
 
     def enqueue_links(self, *_args, initial_text=""):
@@ -453,32 +467,41 @@ class DownloaderWindow(Gtk.Window):
         if response != Gtk.ResponseType.OK:
             return
         mode = self.mode.get_active_id()
-        label = f"{self.mode.get_active_text()} · Migliore disponibile"
         browser = self.cookies.get_active_id()
         added = 0
         for link in links:
-            args = download_args(
-                link, folder, mode, "best", best_format_args(mode, self.can_merge), self.playlist_option()
-            )
-            added += self.append_queue(args, browser, label)
+            job = DownloadJob(link, folder, mode, "best", self.single_video.get_active(), browser=browser)
+            added += self.append_queue(job)
         message = f"Link aggiunti: {added}."
         if added < len(links):
             message += f" Duplicati saltati: {len(links) - added}."
         if invalid:
             message += f" Righe non valide ignorate: {invalid}."
+        if added and browser != "none":
+            message += " I link con cookie restano in questa finestra."
         self.status.set_text(message)
+        if added:
+            self.remember_queue()
         self.refresh()
 
     def remove_queue_entries(self, *_):
         _, paths = self.queue_list.get_selection().get_selected_rows()
         for path in reversed(paths):
             self.queue.remove(self.queue.get_iter(path))
+        self.remember_queue()
+        self.refresh()
+
+    def clear_completed(self, *_):
+        completed = [row.iter for row in self.queue if row[2] == "Completato"]
+        for iterator in completed:
+            self.queue.remove(iterator)
         self.refresh()
 
     def retry_queue_errors(self, *_):
         for row in self.queue:
             if row[2].startswith("Errore"):
                 row[2] = "In coda"
+        self.remember_queue()
         self.start_queue()
 
     def start_queue(self, *_):
@@ -491,10 +514,10 @@ class DownloaderWindow(Gtk.Window):
     def next_queue_job(self):
         for row in self.queue:
             if row[2] == "In coda":
-                args, browser = row[3]
+                job = row[3]
                 self.queue_active = row.iter
                 row[2] = "In corso"
-                if not self.start(args, "Download dalla coda…", None, browser=browser):
+                if not self.start(job.arguments(self.can_merge), "Download dalla coda…", None, browser=job.browser):
                     row[2] = "In coda"
                     self.queue_active = None
                 self.refresh()
@@ -520,6 +543,7 @@ class DownloaderWindow(Gtk.Window):
             self.queue_failures += 1
         else:
             row[2] = "Completato"
+        self.remember_queue()
         self.next_queue_job()
 
     def update_engine(self, *_):
@@ -632,7 +656,16 @@ class DownloaderWindow(Gtk.Window):
             Gtk.main_quit()
 
 
+def activate(application):
+    window = application.get_active_window()
+    if window is None:
+        window = DownloaderWindow()
+        application.add_window(window)
+        window.show_all()
+    window.present()
+
+
 if __name__ == "__main__":
-    window = DownloaderWindow()
-    window.show_all()
-    Gtk.main()
+    application = Gtk.Application(application_id="io.github.scaricavideo.App")
+    application.connect("activate", activate)
+    raise SystemExit(application.run(sys.argv))

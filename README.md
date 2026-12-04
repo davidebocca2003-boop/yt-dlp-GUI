@@ -20,6 +20,10 @@ Al primo avvio, premi **Aggiorna motore** se yt-dlp manca o è datato. Il pulsan
 
 Il [checksum SHA-256](https://github.com/davidebocca2003-boop/yt-dlp-GUI/releases/latest/download/SHA256SUMS) è disponibile per entrambi i file.
 
+### Ultimi aggiornamenti dal progetto
+
+Il [sorgente di `main`](https://github.com/davidebocca2003-boop/yt-dlp-GUI/archive/refs/heads/main.zip) include anche le modifiche successive alla release 1.1.1. Puoi usarlo con lo stesso `install.py`.
+
 ### Windows
 
 La versione che puoi scaricare qui è per Linux. Per Windows, l’obiettivo è un pacchetto da aprire con un doppio clic, con l’interfaccia GTK già inclusa. Prima di distribuirlo bisogna provare su Windows l’installazione, l’aggiornamento di yt-dlp, la coda e l’annullamento dei download. GTK dispone di un [backend per Windows](https://docs.gtk.org/gtk3/windows.html), quindi si può partire dall’interfaccia esistente.
@@ -28,7 +32,9 @@ La versione che puoi scaricare qui è per Linux. Per Windows, l’obiettivo è u
 
 - **Per scegliere la qualità** incolla il link e premi **Analizza**. Se è una playlist, spunta i video che vuoi e poi scegli tra le qualità disponibili o passa a **Solo audio**. Premi **Scarica** per partire subito, oppure **Accoda selezione** per tenere da parte quella scelta.
 - **Per scaricare una lista** usa **Accoda link…** e incolla un link per riga. Anche **Incolla** apre la coda quando trova più link negli appunti. I link aggiunti in blocco usano la migliore qualità disponibile, nella modalità e nella cartella che hai selezionato.
-- **Per avviare tutto** premi **Scarica coda**. I link partono in ordine e una richiesta identica già in attesa viene saltata. Se un link fallisce, gli altri continuano. Puoi usare **Riprova errori** o interrompere e riprendere la coda nella stessa finestra.
+- **Per avviare tutto** premi **Scarica coda**. I link partono in ordine e una richiesta identica già in attesa viene saltata. Se un link fallisce, gli altri continuano. Puoi usare **Riprova errori** o rimuovere dalla lista i download terminati con **Pulisci completati**.
+
+Nella copia aggiornata da `main`, la coda conserva in locale i link in attesa o da riprovare, anche se chiudi l’app. I link aggiunti usando i cookie del browser restano nella finestra corrente.
 
 Le playlist lunghe possono richiedere un po’ di tempo durante l’analisi. Se il sito chiede l’accesso, puoi scegliere di usare i cookie di un browser in cui hai già aperto la sessione. La scelta vale per la finestra corrente e l’app non esporta i cookie in un file.
 

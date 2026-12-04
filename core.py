@@ -2,6 +2,7 @@ import json
 import os
 import re
 import tempfile
+from dataclasses import asdict, dataclass
 from pathlib import Path
 from urllib.parse import urlsplit
 
@@ -39,12 +40,15 @@ def load_preferences():
 
 
 def save_preferences(folder, mode):
-    path = preferences_file()
+    write_json(preferences_file(), {"folder": folder, "mode": mode})
+
+
+def write_json(path, data):
     path.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", dir=path.parent, delete=False) as handle:
         temp = Path(handle.name)
         try:
-            json.dump({"folder": folder, "mode": mode}, handle)
+            json.dump(data, handle)
             handle.close()
             temp.replace(path)
         finally:
@@ -83,15 +87,13 @@ def format_choices(entries, mode, can_merge):
     if mode == "video":
         choices = {"best": ("Migliore per ogni video", best_format_args(mode, can_merge))}
         for height in sorted(common, reverse=True):
-            limit = f"[height={height}]"
-            selector = f"bv{limit}+ba/b{limit}" if can_merge else f"b{limit}"
-            choices[str(height)] = (f"{height}p", ["-f", selector])
+            choices[str(height)] = (f"{height}p", format_args_for(mode, str(height), can_merge))
         return choices
     choices = {"best": ("Migliore per ogni elemento", best_format_args(mode, can_merge))}
     for extension in sorted(common):
-        choices[extension] = (f"{extension.upper()} originale", ["-f", f"ba[ext={extension}]"])
+        choices[extension] = (f"{extension.upper()} originale", format_args_for(mode, extension, False))
     if can_merge:
-        choices["mp3"] = ("MP3", ["-f", "ba/b", "-x", "--audio-format", "mp3"])
+        choices["mp3"] = ("MP3", format_args_for(mode, "mp3", can_merge))
     return choices
 
 
@@ -155,3 +157,86 @@ def download_args(url, folder, mode, quality, format_args, playlist_option, sele
     if selected and selected[0]:
         args.extend(["--playlist-items", ",".join(map(str, selected))])
     return args + ["--", url]
+
+
+def format_args_for(mode, quality, can_merge):
+    if quality == "best":
+        return best_format_args(mode, can_merge)
+    if mode == "audio":
+        if quality == "mp3" and can_merge:
+            return ["-f", "ba/b", "-x", "--audio-format", "mp3"]
+        return ["-f", f"ba[ext={quality}]"]
+    limit = f"[height={quality}]"
+    return ["-f", f"bv{limit}+ba/b{limit}" if can_merge else f"b{limit}"]
+
+
+@dataclass(frozen=True)
+class DownloadJob:
+    url: str
+    folder: str
+    mode: str
+    quality: str
+    single_video: bool
+    selected: tuple[int, ...] = ()
+    browser: str = "none"
+
+    def arguments(self, can_merge):
+        return download_args(
+            self.url, self.folder, self.mode, self.quality,
+            format_args_for(self.mode, self.quality, can_merge),
+            "--no-playlist" if self.single_video else "--yes-playlist", self.selected,
+        )
+
+    @property
+    def label(self):
+        mode = "Solo audio" if self.mode == "audio" else "Video"
+        if self.quality == "best":
+            quality = "Migliore disponibile"
+        elif self.mode == "audio":
+            quality = self.quality.upper()
+        else:
+            quality = f"{self.quality}p"
+        return f"{mode} · {quality}"
+
+
+def queue_file():
+    return user_directory("XDG_STATE_HOME", ".local/state") / APP_ID / "queue.json"
+
+
+def save_queue(entries):
+    records = [
+        {"job": asdict(job), "failed": failed}
+        for job, failed in entries if job.browser == "none"
+    ]
+    write_json(queue_file(), records)
+
+
+def load_queue():
+    try:
+        records = json.loads(queue_file().read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return []
+    entries = []
+    for record in records if isinstance(records, list) else []:
+        if not isinstance(record, dict) or type(record.get("failed")) is not bool:
+            continue
+        data = record.get("job")
+        if not isinstance(data, dict) or data.get("browser") != "none":
+            continue
+        url, folder, mode, quality, single_video, selected = (
+            data.get(name) for name in ("url", "folder", "mode", "quality", "single_video", "selected")
+        )
+        if not isinstance(url, str) or not is_web_url(url) or any(c.isspace() or c == "\0" for c in url):
+            continue
+        if not isinstance(folder, str) or "\0" in folder or not Path(folder).is_absolute():
+            continue
+        if mode not in ("video", "audio") or not isinstance(quality, str):
+            continue
+        pattern = r"best|[1-9][0-9]{0,5}" if mode == "video" else r"[a-z0-9]{1,16}"
+        if not re.fullmatch(pattern, quality) or type(single_video) is not bool:
+            continue
+        if not isinstance(selected, list) or not all(type(index) is int and index > 0 for index in selected):
+            continue
+        job = DownloadJob(url, folder, mode, quality, single_video, tuple(selected))
+        entries.append((job, record["failed"]))
+    return entries

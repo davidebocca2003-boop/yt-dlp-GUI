@@ -1,5 +1,11 @@
 # Changelog
 
+## Aggiornamenti su main per la 1.1.1
+
+- La coda conserva sul computer i link in attesa o da riprovare. Le richieste con cookie del browser restano nella finestra corrente.
+- Aprire di nuovo il collegamento porta in primo piano la finestra già aperta.
+- **Pulisci completati** toglie dalla coda le voci concluse, lasciando i file scaricati nella destinazione.
+
 ## 1.1.1
 
 - Pacchetto `.deb` per installare l’app dal gestore pacchetti di Linux Mint, Ubuntu e Debian.
