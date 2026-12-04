@@ -17,15 +17,15 @@ sudo apt install python3 python3-gi gir1.2-gtk-3.0 xdg-user-dirs
 
 Open **gui-dlp** from the desktop or the application menu. Select **English** or **Italiano** from the language menu and reopen the app to apply the setting.
 
-The current source ZIP includes the new name and language selector. The published 1.1.1 packages carry the earlier branding. The `.deb` can be installed from the package manager. [1.1.1 release files](https://github.com/davidebocca2003-boop/yt-dlp-GUI/releases/tag/v1.1.1)
+The published 1.1.1 packages still use the previous name. [Release files](https://github.com/davidebocca2003-boop/yt-dlp-GUI/releases/tag/v1.1.1)
 
 ## Use gui-dlp
 
-- Paste a link and select **Analyze** to review formats and choose videos from a playlist. Use **Audio only** to keep the audio track.
-- Use **Queue video** after analysis, or **Queue links…** to paste several links at once, one per line. **Download queue** processes them in order.
-- In **Options and presets…**, save settings you reuse, choose an output format, add subtitles or metadata, and organize each playlist in its own folder.
+Paste a link and select **Analyze** to choose a format and, for playlists, the videos to download. Use **Audio only** to keep just the audio track.
 
-Pending queue entries are restored when the app reopens. Entries added with browser cookies remain available for the current session.
+**Queue video** adds the selection. **Queue links…** accepts one link per line. **Download queue** processes them in order. The app restores pending jobs when reopened, except those added with browser cookies.
+
+**Options and presets…** contains the output format, subtitles, metadata, and playlist folders.
 
 <details>
 <summary>Troubleshooting</summary>

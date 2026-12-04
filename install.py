@@ -2,7 +2,6 @@
 """Install the application and its launchers for the current desktop user."""
 
 import argparse
-import os
 import shutil
 import subprocess
 from pathlib import Path
