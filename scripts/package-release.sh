@@ -24,7 +24,7 @@ trap 'rm -rf -- "$staging"' EXIT
 app="$staging/usr/share/yt-dlp-gui"
 applications="$staging/usr/share/applications"
 mkdir -p "$app" "$applications" "$staging/DEBIAN"
-git archive "$commit" VERSION app.py core.py update_engine.py assets | tar -xf - -C "$app"
+git archive "$commit" VERSION app.py core.py update_engine.py assets/scarica-video.png | tar -xf - -C "$app"
 git show "${commit}:packaging/linux/control" | sed "s/@VERSION@/$version/" > "$staging/DEBIAN/control"
 git show "${commit}:packaging/linux/yt-dlp-gui.desktop" > "$applications/yt-dlp-gui.desktop"
 chmod 0755 "$staging"

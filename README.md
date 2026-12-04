@@ -4,6 +4,8 @@
 
 Una piccola interfaccia Linux per usare yt-dlp dalla Scrivania. Incolli un link, dai un’occhiata alla miniatura e scegli cosa salvare. Puoi prendere un singolo video, spuntarne alcuni da una playlist o mettere più link in coda, anche in modalità **Solo audio**.
 
+![Finestra di Scarica video con una playlist di prova e la coda aperta](assets/screenshot.png)
+
 ## Scarica
 
 - **[Pacchetto .deb per Debian e Ubuntu](https://github.com/davidebocca2003-boop/yt-dlp-GUI/releases/latest/download/Scarica-video-Linux.deb)**. Apri il file con il gestore pacchetti e poi cerca **Scarica video** nel menu. Da terminale, puoi usare `sudo apt install ./Scarica-video-Linux.deb` dalla cartella del file.
