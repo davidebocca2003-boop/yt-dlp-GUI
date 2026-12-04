@@ -165,6 +165,8 @@ class DownloaderWindow(Gtk.Window):
             renderer = Gtk.CellRendererText(ellipsize=Pango.EllipsizeMode.END)
             column = Gtk.TreeViewColumn(label, renderer, text=index)
             column.set_expand(index == 0)
+            if index != 0:
+                column.set_min_width(180 if index == 1 else 120)
             column.set_resizable(True)
             self.queue_list.append_column(column)
         self.queue_list.set_tooltip_column(2)

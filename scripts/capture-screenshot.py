@@ -1,6 +1,7 @@
 """Capture the real GTK application with local, fictional demo data."""
 
 import json
+import os
 import sys
 import tempfile
 from pathlib import Path
@@ -15,7 +16,11 @@ from core import DownloadJob, DownloadOptions
 def capture(path):
     window = DownloaderWindow()
     window.resize(980, 710)
+    window.binary = "yt-dlp"
     window.can_merge = True
+    destination = Path(os.environ["XDG_STATE_HOME"]) / "Video"
+    destination.mkdir()
+    window.folder.set_filename(str(destination))
     window.download_options = DownloadOptions(playlist_folders=True, subtitles="manual",
                                              languages="it,en", metadata_json=True, container="mkv")
     url = "https://example.org/playlist/natura"
@@ -33,6 +38,8 @@ def capture(path):
         if window.preview_timer:
             GLib.source_remove(window.preview_timer)
             window.preview_timer = 0
+        window.rows[2][0] = False
+        window.update_choices()
         window.quality.set_active_id("720")
         window.append_queue(DownloadJob(url, "/tmp", "video", "720", False, (1, 2),
                                         options=window.download_options))
