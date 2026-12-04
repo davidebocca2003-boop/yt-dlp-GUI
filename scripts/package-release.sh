@@ -12,10 +12,23 @@ if [[ ! "$version" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]; th
 fi
 
 package="scarica-video-linux-v${version}"
+zip="Scarica-video-Linux.zip"
+deb="Scarica-video-Linux.deb"
 mkdir -p "$out"
 git archive --format=zip --prefix="${package}/" \
-    --output="$out/$package.zip" "$commit" \
+    --output="$out/$zip" "$commit" \
     README.md CHANGELOG.md VERSION app.py core.py install.py update_engine.py assets
+
+staging="$(mktemp -d)"
+trap 'rm -rf -- "$staging"' EXIT
+app="$staging/usr/share/yt-dlp-gui"
+applications="$staging/usr/share/applications"
+mkdir -p "$app" "$applications" "$staging/DEBIAN"
+git archive "$commit" VERSION app.py core.py update_engine.py assets | tar -xf - -C "$app"
+git show "${commit}:packaging/linux/control" | sed "s/@VERSION@/$version/" > "$staging/DEBIAN/control"
+git show "${commit}:packaging/linux/yt-dlp-gui.desktop" > "$applications/yt-dlp-gui.desktop"
+chmod 0755 "$staging"
+dpkg-deb --root-owner-group --build "$staging" "$out/$deb"
 
 git show "${commit}:CHANGELOG.md" | awk -v heading="## $version" '
     /^## / { section = ($0 == heading); if (section) found = 1; next }
@@ -25,6 +38,6 @@ git show "${commit}:CHANGELOG.md" | awk -v heading="## $version" '
 
 (
     cd "$out"
-    sha256sum "$package.zip" > SHA256SUMS
+    sha256sum "$deb" "$zip" > SHA256SUMS
     sha256sum --check SHA256SUMS
 )

@@ -1,0 +1,12 @@
+Package: yt-dlp-gui
+Version: @VERSION@
+Section: video
+Priority: optional
+Architecture: all
+Maintainer: davidebocca2003-boop <295983078+davidebocca2003-boop@users.noreply.github.com>
+Depends: python3 (>= 3.10), python3-gi, gir1.2-gtk-3.0
+Suggests: ffmpeg, yt-dlp
+Homepage: https://github.com/davidebocca2003-boop/yt-dlp-GUI
+Description: Interfaccia GTK per scaricare video e audio con yt-dlp
+ Scarica video da link singoli o playlist, mostra le miniature e permette
+ di scegliere i formati disponibili o elaborare una coda di download.

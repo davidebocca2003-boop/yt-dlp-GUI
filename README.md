@@ -4,19 +4,25 @@
 
 Una piccola interfaccia per usare yt-dlp dalla Scrivania di Linux. È nata per fare a meno di ricordare i comandi ogni volta che serve scaricare un video, conservare solo l’audio o mettere da parte qualche link.
 
-La versione attuale è la **1.1**. I download sono gestiti da yt-dlp. La finestra serve per vedere le miniature, scegliere cosa scaricare e seguire la coda.
+I download sono gestiti da yt-dlp. La finestra serve per vedere le miniature, scegliere cosa scaricare e seguire la coda.
 
-## Come provarla
+## Scarica e installa
 
-Scarica lo ZIP dalla pagina [Release](https://github.com/davidebocca2003-boop/yt-dlp-GUI/releases/latest) ed estrailo. Su Linux Mint, Ubuntu o Debian, installa queste dipendenze.
+**[Scarica per Linux Mint, Ubuntu o Debian (.deb)](https://github.com/davidebocca2003-boop/yt-dlp-GUI/releases/latest/download/Scarica-video-Linux.deb)**
 
-```bash
-sudo apt install python3 python3-gi gir1.2-gtk-3.0 xdg-user-dirs
-```
+Apri il file scaricato con il gestore pacchetti e scegli **Installa**. Poi cerca **Scarica video** nel menu delle applicazioni. Da terminale puoi ottenere lo stesso risultato con `sudo apt install ./Scarica-video-Linux.deb` dalla cartella del file.
 
-Dalla cartella estratta, esegui `/usr/bin/python3 install.py`. Troverai **Scarica video** sulla Scrivania e nel menu delle applicazioni. Se preferisci solo la voce di menu, aggiungi `--no-desktop`. Se il desktop chiede di autorizzare il collegamento, scegli **Consenti avvio** o apri l’app dal menu.
+**[Scarica lo ZIP per l’installazione nel tuo account](https://github.com/davidebocca2003-boop/yt-dlp-GUI/releases/latest/download/Scarica-video-Linux.zip)**
 
-L’app usa yt-dlp se lo trova già. Il pulsante **Aggiorna motore** può installare yt-dlp e Deno dalle release ufficiali su Linux x86-64 e ARM64. Per convertire in MP3 o unire video e audio separati, installa anche FFmpeg con `sudo apt install ffmpeg` e riapri la finestra.
+Questa opzione crea anche il collegamento sulla Scrivania. Se avevi già installato l’app dallo ZIP, usa di nuovo lo ZIP per aggiornare quel collegamento. Se mancano le dipendenze di sistema, installale con `sudo apt install python3 python3-gi gir1.2-gtk-3.0 xdg-user-dirs`. Poi estrai lo ZIP ed esegui `/usr/bin/python3 install.py` dalla cartella estratta. Se il desktop chiede di autorizzare il collegamento, scegli **Consenti avvio** o apri l’app dal menu.
+
+Al primo avvio, premi **Aggiorna motore** se yt-dlp manca o è datato. Il pulsante scarica yt-dlp e Deno su Linux x86-64 e ARM64. Per convertire in MP3 o unire video e audio separati, installa anche FFmpeg con `sudo apt install ffmpeg` e riapri la finestra.
+
+Il [checksum SHA-256](https://github.com/davidebocca2003-boop/yt-dlp-GUI/releases/latest/download/SHA256SUMS) è disponibile per entrambi i file.
+
+### Windows
+
+La versione che puoi scaricare qui è per Linux. Per Windows, l’obiettivo è un pacchetto da aprire con un doppio clic, con l’interfaccia GTK già inclusa. Prima di distribuirlo bisogna provare su Windows l’installazione, l’aggiornamento di yt-dlp, la coda e l’annullamento dei download. GTK dispone di un [backend per Windows](https://docs.gtk.org/gtk3/windows.html), quindi si può partire dall’interfaccia esistente.
 
 ## Un link o una coda
 
@@ -37,7 +43,7 @@ Il pulsante **Dettagli** mostra il messaggio restituito da yt-dlp. Se apri una s
 /usr/bin/python3 -m unittest discover -s tests -v
 ```
 
-I test funzionano senza contattare YouTube. Per quelli della finestra serve un display GTK o `xvfb-run`. Le novità sono nel [changelog](CHANGELOG.md). Per una nuova release si aggiornano `VERSION` e il changelog su `main`. GitHub Actions esegue i test e pubblica lo ZIP con il relativo `SHA256SUMS`.
+I test funzionano senza contattare YouTube. Per quelli della finestra serve un display GTK o `xvfb-run`. Le novità sono nel [changelog](CHANGELOG.md). Per una nuova release si aggiornano `VERSION` e il changelog su `main`. GitHub Actions esegue i test e pubblica il pacchetto Debian e lo ZIP con `SHA256SUMS`.
 
 ## Crediti
 

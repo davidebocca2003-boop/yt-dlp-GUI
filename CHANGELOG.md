@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.1.1
+
+- Pacchetto `.deb` per installare l’app dal gestore pacchetti di Linux Mint, Ubuntu e Debian.
+- Link diretti alla versione più recente. Rimane disponibile lo ZIP per l’installazione nel proprio account.
+- Entrambi i file sono accompagnati da un checksum SHA-256.
+
 ## 1.1.0
 
 - **Incolla** riconosce più link negli appunti e apre la coda con i link già compilati.
