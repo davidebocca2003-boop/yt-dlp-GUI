@@ -714,7 +714,7 @@ class OptionsDialog(Gtk.Dialog):
 
     def __init__(self, window):
         super().__init__(title="Opzioni di download", transient_for=window, modal=True)
-        self.window = window
+        self.parent_window = window
         self.set_default_size(535, -1)
         self.add_button("Annulla", Gtk.ResponseType.CANCEL)
         self.apply_button = self.add_button("Applica opzioni", Gtk.ResponseType.OK)
@@ -761,11 +761,11 @@ class OptionsDialog(Gtk.Dialog):
         self.load_button = Gtk.Button(label="Usa preset")
         self.load_button.connect("clicked", lambda *_: self.response(self.APPLY_PRESET))
         grid.attach(self.load_button, 2, 7, 1, 1)
-        self.name = Gtk.Entry(placeholder_text="Nome del preset", max_length=60)
-        grid.attach(self.name, 0, 8, 2, 1)
+        self.preset_name = Gtk.Entry(placeholder_text="Nome del preset", max_length=60)
+        grid.attach(self.preset_name, 0, 8, 2, 1)
         self.save_button = Gtk.Button(label="Salva preset")
         self.save_button.connect("clicked", self.save_current_preset)
-        self.name.connect("changed", self.validate)
+        self.preset_name.connect("changed", self.validate)
         grid.attach(self.save_button, 2, 8, 1, 1)
         self.note = Gtk.Label(xalign=0, wrap=True)
         grid.attach(self.note, 0, 9, 3, 1)
@@ -775,7 +775,7 @@ class OptionsDialog(Gtk.Dialog):
 
     def fill_presets(self, active=None):
         self.preset.remove_all()
-        for name in sorted(self.window.presets, key=str.casefold):
+        for name in sorted(self.parent_window.presets, key=str.casefold):
             self.preset.append(name, name)
         if active:
             self.preset.set_active_id(active)
@@ -788,7 +788,7 @@ class OptionsDialog(Gtk.Dialog):
         options = self.read_options()
         self.apply_button.set_sensitive(options is not None)
         self.load_button.set_sensitive(self.preset.get_active_id() is not None)
-        self.save_button.set_sensitive(options is not None and bool(self.name.get_text().strip()))
+        self.save_button.set_sensitive(options is not None and bool(self.preset_name.get_text().strip()))
         self.note.set_text("" if options is not None else "Inserisci i codici delle lingue, per esempio it,en.")
 
     def read_options(self):
@@ -798,17 +798,17 @@ class OptionsDialog(Gtk.Dialog):
             return None
         return DownloadOptions(
             self.group.get_active(), subtitles, languages if subtitles != "none" else "it,en",
-            self.metadata.get_active(), self.embed.get_active() and self.window.can_merge,
-            self.container.get_active_id() if self.window.can_merge else "original",
+            self.metadata.get_active(), self.embed.get_active() and self.parent_window.can_merge,
+            self.container.get_active_id() if self.parent_window.can_merge else "original",
         )
 
     def save_current_preset(self, *_):
-        window = self.window
+        window = self.parent_window
         folder = window.folder.get_filename()
         if not folder:
             self.note.set_text("Scegli una cartella di destinazione prima di salvare il preset.")
             return
-        name = self.name.get_text().strip()
+        name = self.preset_name.get_text().strip()
         preset = DownloadPreset(
             folder, window.mode.get_active_id(), window.requested_quality(),
             window.single_video.get_active(), self.read_options(),
