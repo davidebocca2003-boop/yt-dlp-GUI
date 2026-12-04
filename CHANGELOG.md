@@ -2,6 +2,9 @@
 
 ## Aggiornamenti su main per la 1.1.1
 
+- Preset nominati per riusare destinazione, qualità, modalità e opzioni di download.
+- Cartelle per playlist, sottotitoli per lingua, metadati JSON o incorporati e scelta del formato finale.
+
 - La coda conserva sul computer i link in attesa o da riprovare. Le richieste con cookie del browser restano nella finestra corrente.
 - Aprire di nuovo il collegamento porta in primo piano la finestra già aperta.
 - **Pulisci completati** toglie dalla coda le voci concluse, lasciando i file scaricati nella destinazione.

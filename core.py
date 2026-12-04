@@ -141,15 +141,16 @@ def best_format_args(mode, can_merge):
     return ["-f", "bv*+ba/b" if can_merge else "b"]
 
 
-def download_args(url, folder, mode, quality, format_args, playlist_option, selected=()):
+def download_args(url, folder, mode, quality, format_args, playlist_option, selected=(), *, group_playlist=False):
     if mode == "audio":
         suffix = " [audio]"
     else:
         suffix = f" [{quality}p]" if quality != "best" else ""
+    prefix = "%(playlist|.).90B/%(playlist_index&{:03d} - |)s" if group_playlist else ""
     args = [
         playlist_option, "--newline", "--no-overwrites",
         "--progress-template", "download:PROGRESS %(progress._percent_str)s",
-        "-P", folder, "-o", f"%(title).170B [%(id)s]{suffix}.%(ext)s",
+        "-P", folder, "-o", f"{prefix}%(title).170B [%(id)s]{suffix}.%(ext)s",
         *format_args,
     ]
     if playlist_option == "--yes-playlist":
@@ -170,6 +171,87 @@ def format_args_for(mode, quality, can_merge):
     return ["-f", f"bv{limit}+ba/b{limit}" if can_merge else f"b{limit}"]
 
 
+VIDEO_CONTAINERS = ("mp4", "mkv", "webm")
+AUDIO_CONTAINERS = ("mp3", "m4a", "flac", "opus")
+
+
+@dataclass(frozen=True)
+class DownloadOptions:
+    playlist_folders: bool = False
+    subtitles: str = "none"
+    languages: str = "it,en"
+    metadata_json: bool = False
+    embed_metadata: bool = False
+    container: str = "original"
+
+    @classmethod
+    def from_record(cls, data):
+        if not isinstance(data, dict):
+            return cls()
+        languages = data.get("languages", "")
+        valid_languages = isinstance(languages, str) and re.fullmatch(
+            r"[A-Za-z0-9-]+(?:,[A-Za-z0-9-]+)*", languages
+        )
+        return cls(
+            data.get("playlist_folders") is True,
+            data["subtitles"] if data.get("subtitles") in ("manual", "auto") and valid_languages else "none",
+            languages if valid_languages else "it,en",
+            data.get("metadata_json") is True,
+            data.get("embed_metadata") is True,
+            data["container"] if data.get("container") in VIDEO_CONTAINERS + AUDIO_CONTAINERS else "original",
+        )
+
+    def container_for(self, mode):
+        supported = AUDIO_CONTAINERS if mode == "audio" else VIDEO_CONTAINERS
+        return self.container if self.container in supported else "original"
+
+
+@dataclass(frozen=True)
+class DownloadPreset:
+    folder: str
+    mode: str
+    quality: str
+    single_video: bool
+    options: DownloadOptions
+
+
+def valid_quality(mode, quality):
+    pattern = r"best|[1-9][0-9]{0,5}" if mode == "video" else r"[a-z0-9]{1,16}"
+    return mode in ("video", "audio") and isinstance(quality, str) and bool(re.fullmatch(pattern, quality))
+
+
+def valid_folder(folder):
+    return isinstance(folder, str) and "\0" not in folder and Path(folder).is_absolute()
+
+
+def presets_file():
+    return preferences_file().with_name("presets.json")
+
+
+def load_presets():
+    try:
+        records = json.loads(presets_file().read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    if not isinstance(records, dict):
+        return {}
+    result = {}
+    for name, data in records.items():
+        if not name.strip() or len(name) > 60 or not isinstance(data, dict):
+            continue
+        folder, mode, quality = (data.get(key) for key in ("folder", "mode", "quality"))
+        if valid_folder(folder) and valid_quality(mode, quality):
+            result[name] = DownloadPreset(
+                folder, mode, quality, data.get("single_video") is True,
+                DownloadOptions.from_record(data.get("options")),
+            )
+    return result
+
+
+def save_presets(presets):
+    write_json(presets_file(), {name: asdict(preset) for name, preset in presets.items()})
+
+
 @dataclass(frozen=True)
 class DownloadJob:
     url: str
@@ -179,13 +261,32 @@ class DownloadJob:
     single_video: bool
     selected: tuple[int, ...] = ()
     browser: str = "none"
+    options: DownloadOptions = DownloadOptions()
 
     def arguments(self, can_merge):
+        fmt = self.options.container_for(self.mode)
+        format_args = format_args_for(self.mode, self.quality, can_merge)
+        if fmt != "original":
+            if self.mode == "audio":
+                format_args = format_args[:2] + ["-x", "--audio-format", fmt]
+            else:
+                format_args += ["--merge-output-format", fmt, "--remux-video", fmt]
+        if self.options.subtitles != "none":
+            format_args += ["--write-subs", "--sub-langs", self.options.languages]
+            if self.options.subtitles == "auto":
+                format_args.append("--write-auto-subs")
+        if self.options.metadata_json:
+            format_args += ["--write-info-json", "--no-write-playlist-metafiles"]
+        if self.options.embed_metadata:
+            format_args.append("--embed-metadata")
         return download_args(
-            self.url, self.folder, self.mode, self.quality,
-            format_args_for(self.mode, self.quality, can_merge),
+            self.url, self.folder, self.mode, self.quality, format_args,
             "--no-playlist" if self.single_video else "--yes-playlist", self.selected,
+            group_playlist=self.options.playlist_folders,
         )
+
+    def needs_ffmpeg(self):
+        return self.options.embed_metadata or self.options.container_for(self.mode) != "original"
 
     @property
     def label(self):
@@ -196,6 +297,9 @@ class DownloadJob:
             quality = self.quality.upper()
         else:
             quality = f"{self.quality}p"
+        container = self.options.container_for(self.mode)
+        if container != "original":
+            quality += f" · {container.upper()}"
         return f"{mode} · {quality}"
 
 
@@ -228,15 +332,11 @@ def load_queue():
         )
         if not isinstance(url, str) or not is_web_url(url) or any(c.isspace() or c == "\0" for c in url):
             continue
-        if not isinstance(folder, str) or "\0" in folder or not Path(folder).is_absolute():
-            continue
-        if mode not in ("video", "audio") or not isinstance(quality, str):
-            continue
-        pattern = r"best|[1-9][0-9]{0,5}" if mode == "video" else r"[a-z0-9]{1,16}"
-        if not re.fullmatch(pattern, quality) or type(single_video) is not bool:
+        if not valid_folder(folder) or not valid_quality(mode, quality) or type(single_video) is not bool:
             continue
         if not isinstance(selected, list) or not all(type(index) is int and index > 0 for index in selected):
             continue
-        job = DownloadJob(url, folder, mode, quality, single_video, tuple(selected))
+        job = DownloadJob(url, folder, mode, quality, single_video, tuple(selected),
+                          options=DownloadOptions.from_record(data.get("options")))
         entries.append((job, record["failed"]))
     return entries

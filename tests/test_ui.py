@@ -105,3 +105,21 @@ class WindowTests(unittest.TestCase):
         self.addCleanup(second.destroy)
         self.assertEqual(len(second.queue), 1)
         self.assertEqual(second.queue[0][3], pending)
+
+    def test_preset_reuses_format_folder_and_download_options(self):
+        from app import OptionsDialog
+        from core import DownloadOptions, DownloadPreset
+
+        window = DownloaderWindow()
+        self.addCleanup(window.destroy)
+        window.can_merge = True
+        options = DownloadOptions(True, "manual", "it,en", True, False, "mkv")
+        window.apply_preset(DownloadPreset("/tmp", "video", "720", False, options))
+        self.assertEqual(window.requested_quality(), "720")
+        self.assertEqual(window.download_options, options)
+        self.assertEqual(window.folder.get_filename(), "/tmp")
+        dialog = OptionsDialog(window)
+        self.addCleanup(dialog.destroy)
+        self.assertEqual(dialog.read_options(), options)
+        dialog.languages.set_text("--invalid - value")
+        self.assertFalse(dialog.apply_button.get_sensitive())

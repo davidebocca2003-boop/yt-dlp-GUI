@@ -20,6 +20,15 @@ Se installi dallo ZIP o da sorgente, su Debian e Ubuntu puoi aggiungere le dipen
 
 Nella copia aggiornata da `main`, la coda ricorda i link in attesa o da riprovare anche dopo la chiusura. I link accodati con i cookie del browser restano nella finestra corrente. **Pulisci completati** rimuove le righe dalla coda lasciando i file nella cartella di destinazione.
 
+## Opzioni e preset
+
+Apri **Opzioni e preset…** per scegliere il formato del file, salvare sottotitoli o metadati e raggruppare le playlist in cartelle. Puoi salvare con un nome le opzioni, la cartella, la modalità e la qualità selezionata. **Usa preset** le riapplica ai prossimi download, mentre quelli già in coda conservano le proprie impostazioni.
+
+- **Formato**. Scegli il formato originale, un contenitore video come MP4 o MKV, oppure un formato audio come MP3 o FLAC. La conversione richiede FFmpeg.
+- **Sottotitoli**. Scegli se includere anche quelli automatici e indica le lingue, per esempio `it,en`. L’app salva i sottotitoli disponibili in file separati.
+- **Metadati**. Puoi salvare un file JSON oppure incorporare i metadati nel file multimediale con FFmpeg.
+- **Cartelle per playlist**. Ogni playlist ha una cartella con il suo nome e i video sono numerati. I video singoli restano nella destinazione scelta.
+
 ## Se qualcosa si blocca
 
 Se yt-dlp manca o è datato, premi **Aggiorna motore**. Su Linux x86-64 e ARM64 l’app può scaricare yt-dlp e Deno dalle release ufficiali. Per unire i flussi video e audio o convertire in MP3, installa FFmpeg con `sudo apt install ffmpeg` e riapri la finestra.

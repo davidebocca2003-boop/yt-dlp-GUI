@@ -20,8 +20,10 @@ from gi.repository import Gdk, GdkPixbuf, Gio, GLib, Gtk, Pango
 
 
 from core import (
-    DownloadJob, app_data_dir, failure_message, format_choices,
-    is_web_url, load_preferences, load_queue, playlist_rows, queued_links, save_preferences, save_queue, thumbnails,
+    AUDIO_CONTAINERS, VIDEO_CONTAINERS, DownloadJob, DownloadOptions, DownloadPreset,
+    app_data_dir, failure_message, format_choices, is_web_url, load_preferences,
+    load_presets, load_queue, playlist_rows, queued_links, save_preferences,
+    save_presets, save_queue, thumbnails,
 )
 
 
@@ -52,6 +54,9 @@ class DownloaderWindow(Gtk.Window):
         self.queue_processed = 0
         self.queue_total = 0
         self.queue_failures = 0
+        self.download_options = DownloadOptions()
+        self.preset_quality = ("video", "best")
+        self.presets = load_presets()
         preferences = load_preferences()
 
         layout = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
@@ -148,6 +153,7 @@ class DownloaderWindow(Gtk.Window):
         self.add_queue_button = self.button(queue_controls, "Accoda selezione", self.enqueue_selection)
         self.add_links_button = self.button(queue_controls, "Accoda link…", self.enqueue_links)
         self.run_queue_button = self.button(queue_controls, "Scarica coda", self.start_queue)
+        self.options_button = self.button(queue_controls, "Opzioni e preset…", self.open_download_options)
 
         self.queue_panel = Gtk.Expander(label="Coda")
         layout.pack_start(self.queue_panel, False, True, 0)
@@ -216,6 +222,7 @@ class DownloaderWindow(Gtk.Window):
         self.download_button.set_sensitive(ready)
         self.add_queue_button.set_sensitive(ready)
         self.add_links_button.set_sensitive(not busy)
+        self.options_button.set_sensitive(not busy)
         waiting = sum(row[2] == "In coda" for row in self.queue)
         self.queue_panel.set_label(f"Coda ({waiting} da scaricare)")
         self.run_queue_button.set_sensitive(not busy and bool(self.binary) and waiting > 0)
@@ -298,7 +305,9 @@ class DownloaderWindow(Gtk.Window):
         for key, (label, _) in self.choices.items():
             self.quality.append(key, label)
         if self.choices:
-            self.quality.set_active_id(previous if previous in self.choices else "best")
+            preset_mode, preset_quality = self.preset_quality
+            default = preset_quality if preset_mode == mode and preset_quality in self.choices else "best"
+            self.quality.set_active_id(previous if previous in self.choices else default)
         else:
             label = "Analizza un link" if not self.loaded_url else "Nessun formato disponibile"
             if self.loaded_url and not selection:
@@ -397,6 +406,40 @@ class DownloaderWindow(Gtk.Window):
         self.status.set_text(message)
         self.update_choices()
 
+    def requested_quality(self):
+        quality = self.quality.get_active_id()
+        if quality in self.choices:
+            return quality
+        mode, saved = self.preset_quality
+        return saved if mode == self.mode.get_active_id() else "best"
+
+    def open_download_options(self, *_):
+        dialog = OptionsDialog(self)
+        response = dialog.run()
+        if response == Gtk.ResponseType.OK:
+            options = dialog.read_options()
+            if options is not None:
+                self.download_options = options
+        elif response == OptionsDialog.APPLY_PRESET:
+            preset = self.presets.get(dialog.preset.get_active_id())
+            if preset:
+                self.apply_preset(preset)
+        dialog.destroy()
+
+    def apply_preset(self, preset):
+        if not Path(preset.folder).is_dir():
+            self.status.set_text("La cartella del preset non è disponibile.")
+            return
+        self.download_options = preset.options
+        self.preset_quality = (preset.mode, preset.quality)
+        self.mode.set_active_id(preset.mode)
+        self.folder.set_filename(preset.folder)
+        self.single_video.set_active(preset.single_video)
+        self.update_choices()
+        if preset.quality in self.choices:
+            self.quality.set_active_id(preset.quality)
+        self.status.set_text("Preset applicato.")
+
     def selected_download(self):
         quality = self.quality.get_active_id()
         if self.process or not self.loaded_url or quality not in self.choices:
@@ -408,12 +451,14 @@ class DownloaderWindow(Gtk.Window):
         return DownloadJob(
             self.loaded_url, folder, self.mode.get_active_id(), quality,
             self.single_video.get_active(), tuple(row[1] for row in self.rows if row[0] and row[1]),
-            self.cookies.get_active_id(),
+            self.cookies.get_active_id(), self.download_options,
         )
 
     def download(self, *_):
         job = self.selected_download()
-        if job:
+        if job and job.needs_ffmpeg() and not self.can_merge:
+            self.status.set_text("Il formato o i metadati incorporati richiedono FFmpeg.")
+        elif job:
             self.start(job.arguments(self.can_merge), "Download in corso…", None, browser=job.browser)
 
     def append_queue(self, job):
@@ -453,7 +498,7 @@ class DownloaderWindow(Gtk.Window):
         dialog.add_button("Annulla", Gtk.ResponseType.CANCEL)
         dialog.add_button("Accoda", Gtk.ResponseType.OK)
         area = dialog.get_content_area()
-        area.pack_start(Gtk.Label(label="Incolla un link per riga. Verrà usata la migliore qualità disponibile."), False, False, 8)
+        area.pack_start(Gtk.Label(label="Incolla un link per riga. Saranno usate le opzioni correnti."), False, False, 8)
         text = Gtk.TextView(wrap_mode=Gtk.WrapMode.WORD_CHAR)
         text.get_buffer().set_text(initial_text)
         scroll = Gtk.ScrolledWindow()
@@ -469,8 +514,10 @@ class DownloaderWindow(Gtk.Window):
         mode = self.mode.get_active_id()
         browser = self.cookies.get_active_id()
         added = 0
+        quality = self.requested_quality()
         for link in links:
-            job = DownloadJob(link, folder, mode, "best", self.single_video.get_active(), browser=browser)
+            job = DownloadJob(link, folder, mode, quality, self.single_video.get_active(),
+                              browser=browser, options=self.download_options)
             added += self.append_queue(job)
         message = f"Link aggiunti: {added}."
         if added < len(links):
@@ -515,6 +562,12 @@ class DownloaderWindow(Gtk.Window):
         for row in self.queue:
             if row[2] == "In coda":
                 job = row[3]
+                if job.needs_ffmpeg() and not self.can_merge:
+                    row[2] = "Errore · Il formato o i metadati incorporati richiedono FFmpeg."
+                    self.queue_processed += 1
+                    self.queue_failures += 1
+                    self.remember_queue()
+                    continue
                 self.queue_active = row.iter
                 row[2] = "In corso"
                 if not self.start(job.arguments(self.can_merge), "Download dalla coda…", None, browser=job.browser):
@@ -654,6 +707,121 @@ class DownloaderWindow(Gtk.Window):
         self.stop_process(self.process, signal.SIGKILL)
         if Gtk.main_level():
             Gtk.main_quit()
+
+
+class OptionsDialog(Gtk.Dialog):
+    APPLY_PRESET = 1
+
+    def __init__(self, window):
+        super().__init__(title="Opzioni di download", transient_for=window, modal=True)
+        self.window = window
+        self.set_default_size(535, -1)
+        self.add_button("Annulla", Gtk.ResponseType.CANCEL)
+        self.apply_button = self.add_button("Applica opzioni", Gtk.ResponseType.OK)
+        grid = Gtk.Grid(column_spacing=12, row_spacing=10, margin=16)
+        self.get_content_area().pack_start(grid, True, True, 0)
+        current = window.download_options
+        mode = window.mode.get_active_id()
+        self.container = Gtk.ComboBoxText()
+        self.container.append("original", "Originale")
+        for fmt in AUDIO_CONTAINERS if mode == "audio" else VIDEO_CONTAINERS:
+            self.container.append(fmt, fmt.upper())
+        self.container.set_active_id(current.container_for(mode))
+        self.container.set_sensitive(window.can_merge)
+        grid.attach(Gtk.Label(label="Formato file", xalign=0), 0, 0, 1, 1)
+        grid.attach(self.container, 1, 0, 2, 1)
+
+        self.subtitles = Gtk.ComboBoxText()
+        for value, label in (("none", "Nessuno"), ("manual", "Pubblicati"), ("auto", "Pubblicati o automatici")):
+            self.subtitles.append(value, label)
+        self.subtitles.set_active_id(current.subtitles)
+        grid.attach(Gtk.Label(label="Sottotitoli", xalign=0), 0, 1, 1, 1)
+        grid.attach(self.subtitles, 1, 1, 2, 1)
+        self.languages = Gtk.Entry(text=current.languages, placeholder_text="it,en")
+        grid.attach(Gtk.Label(label="Lingue, separate da virgole", xalign=0), 0, 2, 1, 1)
+        grid.attach(self.languages, 1, 2, 2, 1)
+        self.subtitles.connect("changed", self.validate)
+        self.languages.connect("changed", self.validate)
+
+        self.metadata = Gtk.CheckButton(label="Salva metadati in un file JSON", active=current.metadata_json)
+        self.embed = Gtk.CheckButton(label="Incorpora metadati nel file", active=current.embed_metadata)
+        self.embed.set_sensitive(window.can_merge)
+        self.group = Gtk.CheckButton(label="Crea una cartella per ogni playlist", active=current.playlist_folders)
+        grid.attach(self.metadata, 0, 3, 3, 1)
+        grid.attach(self.embed, 0, 4, 3, 1)
+        grid.attach(self.group, 0, 5, 3, 1)
+        if not window.can_merge:
+            grid.attach(Gtk.Label(label="La conversione e i metadati incorporati richiedono FFmpeg.", xalign=0), 0, 6, 3, 1)
+
+        self.preset = Gtk.ComboBoxText()
+        self.preset.set_hexpand(True)
+        self.preset.connect("changed", self.validate)
+        grid.attach(Gtk.Label(label="Preset salvati", xalign=0), 0, 7, 1, 1)
+        grid.attach(self.preset, 1, 7, 1, 1)
+        self.load_button = Gtk.Button(label="Usa preset")
+        self.load_button.connect("clicked", lambda *_: self.response(self.APPLY_PRESET))
+        grid.attach(self.load_button, 2, 7, 1, 1)
+        self.name = Gtk.Entry(placeholder_text="Nome del preset", max_length=60)
+        grid.attach(self.name, 0, 8, 2, 1)
+        self.save_button = Gtk.Button(label="Salva preset")
+        self.save_button.connect("clicked", self.save_current_preset)
+        self.name.connect("changed", self.validate)
+        grid.attach(self.save_button, 2, 8, 1, 1)
+        self.note = Gtk.Label(xalign=0, wrap=True)
+        grid.attach(self.note, 0, 9, 3, 1)
+        self.fill_presets()
+        self.validate()
+        self.show_all()
+
+    def fill_presets(self, active=None):
+        self.preset.remove_all()
+        for name in sorted(self.window.presets, key=str.casefold):
+            self.preset.append(name, name)
+        if active:
+            self.preset.set_active_id(active)
+        else:
+            self.preset.set_active(0)
+
+    def validate(self, *_):
+        enabled = self.subtitles.get_active_id() != "none"
+        self.languages.set_sensitive(enabled)
+        options = self.read_options()
+        self.apply_button.set_sensitive(options is not None)
+        self.load_button.set_sensitive(self.preset.get_active_id() is not None)
+        self.save_button.set_sensitive(options is not None and bool(self.name.get_text().strip()))
+        self.note.set_text("" if options is not None else "Inserisci i codici delle lingue, per esempio it,en.")
+
+    def read_options(self):
+        subtitles = self.subtitles.get_active_id()
+        languages = ",".join(code.strip() for code in self.languages.get_text().split(","))
+        if subtitles != "none" and not re.fullmatch(r"[A-Za-z0-9-]+(?:,[A-Za-z0-9-]+)*", languages):
+            return None
+        return DownloadOptions(
+            self.group.get_active(), subtitles, languages if subtitles != "none" else "it,en",
+            self.metadata.get_active(), self.embed.get_active() and self.window.can_merge,
+            self.container.get_active_id() if self.window.can_merge else "original",
+        )
+
+    def save_current_preset(self, *_):
+        window = self.window
+        folder = window.folder.get_filename()
+        if not folder:
+            self.note.set_text("Scegli una cartella di destinazione prima di salvare il preset.")
+            return
+        name = self.name.get_text().strip()
+        preset = DownloadPreset(
+            folder, window.mode.get_active_id(), window.requested_quality(),
+            window.single_video.get_active(), self.read_options(),
+        )
+        presets = {**window.presets, name: preset}
+        try:
+            save_presets(presets)
+        except OSError:
+            self.note.set_text("Impossibile salvare il preset.")
+            return
+        window.presets = presets
+        self.fill_presets(name)
+        self.note.set_text(f"Preset salvato: {name}.")
 
 
 def activate(application):
