@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.0
+
+- Coda di download per più link a video e playlist, con inserimento di un link per riga.
+- Le selezioni già analizzate conservano qualità, traccia audio e video spuntati.
+- I download partono in ordine. Puoi interrompere la coda, riprenderla o ritentare i link falliti.
+
 ## 0.1.0
 
 Prima versione di Scarica video per Linux.

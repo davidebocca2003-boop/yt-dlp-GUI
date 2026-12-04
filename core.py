@@ -81,13 +81,13 @@ def format_choices(entries, mode, can_merge):
         return {}
     common = set.intersection(*(values for _, values in availability))
     if mode == "video":
-        choices = {"best": ("Migliore per ogni video", ["-f", "bv*+ba/b" if can_merge else "b"])}
+        choices = {"best": ("Migliore per ogni video", best_format_args(mode, can_merge))}
         for height in sorted(common, reverse=True):
             limit = f"[height={height}]"
             selector = f"bv{limit}+ba/b{limit}" if can_merge else f"b{limit}"
             choices[str(height)] = (f"{height}p", ["-f", selector])
         return choices
-    choices = {"best": ("Migliore per ogni elemento", ["-f", "ba/b", "-x"] if can_merge else ["-f", "ba"])}
+    choices = {"best": ("Migliore per ogni elemento", best_format_args(mode, can_merge))}
     for extension in sorted(common):
         choices[extension] = (f"{extension.upper()} originale", ["-f", f"ba[ext={extension}]"])
     if can_merge:
@@ -124,3 +124,34 @@ def thumbnails(entry):
     ):
         options.append("https://i.ytimg.com/vi/" + entry["id"] + "/hqdefault.jpg")
     return [url for url in dict.fromkeys(options) if url and is_web_url(url)]
+
+
+def queued_links(text):
+    """Read one HTTP(S) link per non-empty line, preserving input order."""
+    lines = [line.strip() for line in text.splitlines() if line.strip()]
+    links = [line for line in lines if is_web_url(line) and not any(c.isspace() for c in line)]
+    return links, len(lines) - len(links)
+
+
+def best_format_args(mode, can_merge):
+    if mode == "audio":
+        return ["-f", "ba/b", "-x"] if can_merge else ["-f", "ba"]
+    return ["-f", "bv*+ba/b" if can_merge else "b"]
+
+
+def download_args(url, folder, mode, quality, format_args, playlist_option, selected=()):
+    if mode == "audio":
+        suffix = " [audio]"
+    else:
+        suffix = f" [{quality}p]" if quality != "best" else ""
+    args = [
+        playlist_option, "--newline", "--no-overwrites",
+        "--progress-template", "download:PROGRESS %(progress._percent_str)s",
+        "-P", folder, "-o", f"%(title).170B [%(id)s]{suffix}.%(ext)s",
+        *format_args,
+    ]
+    if playlist_option == "--yes-playlist":
+        args.append("--no-abort-on-error")
+    if selected and selected[0]:
+        args.extend(["--playlist-items", ",".join(map(str, selected))])
+    return args + ["--", url]

@@ -36,6 +36,12 @@ L’app ricorda la cartella di destinazione e la modalità. Puoi usare **Apri ca
 
 Se un sito richiede l’accesso, puoi scegliere di usare i cookie di un browser in cui hai già aperto la sessione e ripetere l’analisi. La scelta vale per la finestra corrente e l’app non esporta i cookie in un file. Se YouTube dà ancora problemi, guarda **Dettagli** dopo l’operazione. Per i casi in cui è richiesto un token, c’è la [guida PO Token di yt-dlp](https://github.com/yt-dlp/yt-dlp/wiki/PO-Token-Guide).
 
+## Scaricare più link
+
+- **Accoda link…** accetta un link per riga. Usa la modalità, la cartella e i cookie selezionati in quel momento, con la migliore qualità disponibile.
+- **Accoda selezione** conserva anche la qualità specifica e gli elementi spuntati dopo l’analisi.
+- **Scarica coda** elabora i link in ordine. Un errore non ferma gli altri download. Puoi usare **Riprova errori** per ritentare quelli falliti e **Annulla** per interrompere la coda e riprenderla più tardi, nella stessa finestra.
+
 ## Da sorgente e test
 
 ```bash
