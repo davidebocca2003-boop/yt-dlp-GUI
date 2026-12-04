@@ -44,6 +44,7 @@ class DownloaderWindow(Gtk.Window):
         self.binary = shutil.which("yt-dlp")
         self.can_merge = bool(shutil.which("ffmpeg"))
         self.loaded_url = None
+        self.loaded_title = ""
         self.process = None
         self.preview_id = 0
         self.preview_timer = 0
@@ -147,10 +148,11 @@ class DownloaderWindow(Gtk.Window):
         self.open_folder_button = self.button(settings, "Apri cartella", self.open_folder)
         self.download_button = self.button(settings, "Scarica", self.download)
         self.download_button.get_style_context().add_class("suggested-action")
+        self.add_queue_button = self.button(settings, "Accoda video", self.enqueue_selection)
+        self.add_queue_button.set_tooltip_text("Aggiunge il video o la selezione della playlist senza scaricarli subito.")
         self.cancel_button = self.button(settings, "Annulla", self.cancel)
         queue_controls = Gtk.Box(spacing=8)
         layout.pack_start(queue_controls, False, False, 0)
-        self.add_queue_button = self.button(queue_controls, "Accoda selezione", self.enqueue_selection)
         self.add_links_button = self.button(queue_controls, "Accoda link…", self.enqueue_links)
         self.run_queue_button = self.button(queue_controls, "Scarica coda", self.start_queue)
         self.options_button = self.button(queue_controls, "Opzioni e preset…", self.open_download_options)
@@ -161,7 +163,7 @@ class DownloaderWindow(Gtk.Window):
         self.queue_panel.add(queue_body)
         self.queue = Gtk.ListStore(str, str, str, object)
         self.queue_list = Gtk.TreeView(model=self.queue)
-        for label, index in (("Link", 0), ("Formato", 1), ("Stato", 2)):
+        for label, index in (("Video o link", 0), ("Formato", 1), ("Stato", 2)):
             renderer = Gtk.CellRendererText(ellipsize=Pango.EllipsizeMode.END)
             column = Gtk.TreeViewColumn(label, renderer, text=index)
             column.set_expand(index == 0)
@@ -195,7 +197,7 @@ class DownloaderWindow(Gtk.Window):
             if not self.binary else "Incolla un link per iniziare."
         )
         for job, failed in load_queue():
-            self.queue.append([job.url, job.label, "Errore · Da riprovare" if failed else "In coda", job])
+            self.queue.append([job.title or job.url, job.label, "Errore · Da riprovare" if failed else "In coda", job])
         self.queue_panel.set_expanded(bool(len(self.queue)))
         self.quality.connect("changed", lambda *_: self.refresh())
         self.preview_selection(self.listing.get_selection())
@@ -220,10 +222,12 @@ class DownloaderWindow(Gtk.Window):
         self.details_button.set_sensitive(bool(self.details))
         self.cancel_button.set_sensitive(busy and not self.cancelled)
         self.selection_bar.set_sensitive(not busy and len(self.rows) > 1)
-        ready = not busy and bool(self.loaded_url) and self.quality.get_active_id() in self.choices
-        self.download_button.set_sensitive(ready)
-        self.add_queue_button.set_sensitive(ready)
-        self.add_links_button.set_sensitive(not busy)
+        ready = bool(self.loaded_url) and self.quality.get_active_id() in self.choices
+        self.download_button.set_sensitive(ready and not busy)
+        self.add_queue_button.set_sensitive(ready and (not busy or self.queue_active is not None))
+        selected = sum(row[0] for row in self.rows)
+        self.add_queue_button.set_label(f"Accoda {selected} video" if selected > 1 else "Accoda video")
+        self.add_links_button.set_sensitive(not busy or self.queue_active is not None)
         self.options_button.set_sensitive(not busy)
         waiting = sum(row[2] == "In coda" for row in self.queue)
         self.queue_panel.set_label(f"Coda ({waiting} da scaricare)")
@@ -283,6 +287,7 @@ class DownloaderWindow(Gtk.Window):
 
     def link_changed(self, *_):
         self.loaded_url = None
+        self.loaded_title = ""
         self.rows.clear()
         self.progress.set_fraction(0)
         self.status.set_text("Premi Analizza per caricare le qualità disponibili." if self.binary else "Premi Aggiorna motore per installare yt-dlp.")
@@ -401,11 +406,13 @@ class DownloaderWindow(Gtk.Window):
             self.status.set_text(failure_message(errors, 1) if errors else "La playlist è vuota.")
             return
         self.loaded_url = url
+        title = info.get("title")
+        self.loaded_title = " ".join(title.split())[:200] if isinstance(title, str) else ""
         self.listing.get_selection().select_path(Gtk.TreePath.new_first())
         message = f"Video analizzati: {len(self.rows)}." if "entries" in info else "Video trovato."
         if any(line.startswith("ERROR:") for line in errors):
             message += " Alcuni elementi non sono stati analizzati."
-        self.status.set_text(message)
+        self.status.set_text(message + " Puoi scaricare subito o aggiungere alla coda.")
         self.update_choices()
 
     def requested_quality(self):
@@ -444,7 +451,7 @@ class DownloaderWindow(Gtk.Window):
 
     def selected_download(self):
         quality = self.quality.get_active_id()
-        if self.process or not self.loaded_url or quality not in self.choices:
+        if not self.loaded_url or quality not in self.choices:
             return None
         folder = self.folder.get_filename()
         if not folder:
@@ -453,10 +460,12 @@ class DownloaderWindow(Gtk.Window):
         return DownloadJob(
             self.loaded_url, folder, self.mode.get_active_id(), quality,
             self.single_video.get_active(), tuple(row[1] for row in self.rows if row[0] and row[1]),
-            self.cookies.get_active_id(), self.download_options,
+            self.cookies.get_active_id(), self.download_options, title=self.loaded_title,
         )
 
     def download(self, *_):
+        if self.process is not None:
+            return
         job = self.selected_download()
         if job and job.needs_ffmpeg() and not self.can_merge:
             self.status.set_text("Il formato o i metadati incorporati richiedono FFmpeg.")
@@ -464,10 +473,13 @@ class DownloaderWindow(Gtk.Window):
             self.start(job.arguments(self.can_merge), "Download in corso…", None, browser=job.browser)
 
     def append_queue(self, job):
-        if any(row[2] == "In coda" and row[3] == job for row in self.queue):
+        if any(row[2] in ("In coda", "In corso") and row[3] == job for row in self.queue):
             return False
-        self.queue.append([job.url, job.label, "In coda", job])
+        self.queue.append([job.title or job.url, job.label, "In coda", job])
         self.queue_panel.set_expanded(True)
+        if self.queue_active is not None:
+            self.queue_total += 1
+            self.progress.set_text(f"Link {self.queue_processed + 1} di {self.queue_total}")
         return True
 
     def remember_queue(self):
@@ -660,7 +672,7 @@ class DownloaderWindow(Gtk.Window):
                 for line in process.stdout:
                     line = line.strip()
                     if line.startswith("PROGRESS "):
-                        match = re.search(r"([\d.]+)%", line)
+                        match = re.search(r"([0-9]+(?:\.[0-9]+)?)%", line)
                         if match:
                             GLib.idle_add(self.progress.set_fraction, min(1, float(match[1]) / 100))
                     elif line:

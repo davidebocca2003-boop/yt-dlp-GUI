@@ -16,9 +16,9 @@ Se installi dallo ZIP o da sorgente, su Debian e Ubuntu puoi aggiungere le dipen
 
 ## Un video o tutta una lista
 
-1. **Per scegliere cosa scaricare**, incolla il link e premi **Analizza**. Se è una playlist, spunta i video che ti interessano. Scegli una qualità o passa a **Solo audio**, poi premi **Scarica** oppure **Accoda selezione**.
+1. **Per scegliere cosa scaricare**, incolla il link e premi **Analizza**. Se è una playlist, spunta i video che ti interessano. Scegli una qualità o passa a **Solo audio**, poi premi **Scarica** oppure **Accoda video**.
 2. **Per accodare più link**, premi **Accoda link…** e incollali uno per riga. Funziona anche con **Incolla** quando gli appunti contengono più link. L’app usa la modalità e la cartella selezionate, con la migliore qualità disponibile.
-3. **Per far partire la lista**, premi **Scarica coda**. I link vengono elaborati in ordine. Se uno fallisce, gli altri proseguono e puoi ritentare con **Riprova errori**.
+3. **Per far partire la lista**, premi **Scarica coda**. I link vengono elaborati in ordine. Puoi aggiungere altri link mentre la coda scarica. Per quelli già analizzati, la lista mostra il titolo. Se uno fallisce, gli altri proseguono e puoi ritentare con **Riprova errori**.
 
 Nella copia aggiornata da `main`, la coda ricorda i link in attesa o da riprovare anche dopo la chiusura. I link accodati con i cookie del browser restano nella finestra corrente. **Pulisci completati** rimuove le righe dalla coda lasciando i file nella cartella di destinazione.
 
@@ -29,7 +29,7 @@ Apri **Opzioni e preset…** per scegliere il formato del file, salvare sottotit
 - **Formato**. Scegli il formato originale, un contenitore video come MP4 o MKV, oppure un formato audio come MP3 o FLAC. La conversione richiede FFmpeg.
 - **Sottotitoli**. Scegli se includere anche quelli automatici e indica le lingue, per esempio `it,en`. L’app salva i sottotitoli disponibili in file separati.
 - **Metadati**. Puoi salvare un file JSON oppure incorporare i metadati nel file multimediale con FFmpeg.
-- **Cartelle per playlist**. Ogni playlist ha una cartella con il suo nome e i video sono numerati. I video singoli restano nella destinazione scelta.
+- **Cartelle per playlist**. Ogni playlist ha una cartella chiamata `Playlist - nome` e i video sono numerati. I video singoli restano nella destinazione scelta.
 
 ## Se qualcosa si blocca
 

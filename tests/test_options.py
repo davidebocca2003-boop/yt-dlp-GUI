@@ -11,7 +11,7 @@ class OptionsTests(unittest.TestCase):
         options = DownloadOptions(True, "auto", "it,en", True, True, "mkv")
         job = DownloadJob("https://example.org/list", "/tmp", "video", "720", False, (2,), options=options)
         args = job.arguments(True)
-        self.assertIn("%(playlist|.).90B/%(playlist_index&{:03d} - |)s", args[args.index("-o") + 1])
+        self.assertIn("%(playlist&Playlist - {:.85}|.).105B/%(playlist_index&{:03d} - |)s", args[args.index("-o") + 1])
         self.assertIn("--write-subs", args)
         self.assertIn("--write-auto-subs", args)
         self.assertEqual(args[args.index("--sub-langs") + 1], "it,en")

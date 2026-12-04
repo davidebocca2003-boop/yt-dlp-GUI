@@ -2,7 +2,7 @@ import json
 import os
 import re
 import tempfile
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from urllib.parse import urlsplit
 
@@ -56,9 +56,15 @@ def write_json(path, data):
 
 
 def is_web_url(value):
+    if not isinstance(value, str) or any(c.isspace() or ord(c) < 32 or ord(c) == 127 for c in value):
+        return False
     try:
         parts = urlsplit(value)
-        return parts.scheme in ("https", "http") and bool(parts.hostname)
+        port = parts.port
+        return (
+            parts.scheme in ("https", "http") and bool(parts.hostname)
+            and parts.username is None and (port is None or port > 0)
+        )
     except ValueError:
         return False
 
@@ -98,9 +104,22 @@ def format_choices(entries, mode, can_merge):
 
 
 def failure_message(errors, returncode):
-    if any("Failed to resolve" in line or "Name or service not known" in line
-           or "Temporary failure in name resolution" in line for line in errors):
+    messages = "\n".join(errors).lower()
+    if any(marker in messages for marker in (
+        "failed to resolve", "name or service not known", "temporary failure in name resolution",
+    )):
         return "Impossibile raggiungere il sito (errore DNS). Controlla la connessione e riprova."
+    if "sign in to confirm" in messages or "login required" in messages:
+        return "Il sito richiede una verifica. Premi Aggiorna motore o controlla la sessione del browser."
+    if ("ffmpeg not found" in messages or "ffmpeg is not installed" in messages
+            or "ffprobe and ffmpeg not found" in messages):
+        return "FFmpeg non è disponibile. Installa FFmpeg o scegli un formato originale."
+    if "requested format is not available" in messages:
+        return "La qualità o il formato richiesto non è disponibile. Analizza il link e scegli tra le opzioni offerte."
+    if "no space left on device" in messages:
+        return "La destinazione è piena. Libera spazio o scegli un’altra cartella."
+    if "unable to open for writing" in messages and "permission denied" in messages:
+        return "L’app non può scrivere nella cartella scelta. Seleziona un’altra destinazione."
     detail = next(
         (line for line in reversed(errors) if line.startswith("ERROR:")),
         errors[-1] if errors else "",
@@ -131,7 +150,7 @@ def thumbnails(entry):
 def queued_links(text):
     """Read one HTTP(S) link per non-empty line, preserving input order."""
     lines = [line.strip() for line in text.splitlines() if line.strip()]
-    links = [line for line in lines if is_web_url(line) and not any(c.isspace() for c in line)]
+    links = [line for line in lines if is_web_url(line)]
     return links, len(lines) - len(links)
 
 
@@ -146,7 +165,7 @@ def download_args(url, folder, mode, quality, format_args, playlist_option, sele
         suffix = " [audio]"
     else:
         suffix = f" [{quality}p]" if quality != "best" else ""
-    prefix = "%(playlist|.).90B/%(playlist_index&{:03d} - |)s" if group_playlist else ""
+    prefix = "%(playlist&Playlist - {:.85}|.).105B/%(playlist_index&{:03d} - |)s" if group_playlist else ""
     args = [
         playlist_option, "--newline", "--no-overwrites",
         "--progress-template", "download:PROGRESS %(progress._percent_str)s",
@@ -262,6 +281,7 @@ class DownloadJob:
     selected: tuple[int, ...] = ()
     browser: str = "none"
     options: DownloadOptions = DownloadOptions()
+    title: str = field(default="", compare=False)
 
     def arguments(self, can_merge):
         fmt = self.options.container_for(self.mode)
@@ -330,13 +350,15 @@ def load_queue():
         url, folder, mode, quality, single_video, selected = (
             data.get(name) for name in ("url", "folder", "mode", "quality", "single_video", "selected")
         )
-        if not isinstance(url, str) or not is_web_url(url) or any(c.isspace() or c == "\0" for c in url):
+        if not is_web_url(url):
             continue
         if not valid_folder(folder) or not valid_quality(mode, quality) or type(single_video) is not bool:
             continue
         if not isinstance(selected, list) or not all(type(index) is int and index > 0 for index in selected):
             continue
+        title = data.get("title", "")
         job = DownloadJob(url, folder, mode, quality, single_video, tuple(selected),
-                          options=DownloadOptions.from_record(data.get("options")))
+                          options=DownloadOptions.from_record(data.get("options")),
+                          title=title[:200] if isinstance(title, str) else "")
         entries.append((job, record["failed"]))
     return entries

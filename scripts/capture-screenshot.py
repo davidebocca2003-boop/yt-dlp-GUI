@@ -29,7 +29,7 @@ def capture(path):
     window.show_all()
 
     def prepare():
-        window.show_results(url, json.dumps({"entries": [
+        window.show_results(url, json.dumps({"title": "Gite e paesaggi", "entries": [
             {"title": name, "formats": formats} for name in
             ("Un sentiero tra i larici", "Lago al mattino", "Nuvole in movimento")
         ]}), [])
@@ -42,7 +42,7 @@ def capture(path):
         window.update_choices()
         window.quality.set_active_id("720")
         window.append_queue(DownloadJob(url, "/tmp", "video", "720", False, (1, 2),
-                                        options=window.download_options))
+                                        options=window.download_options, title=window.loaded_title))
         window.refresh()
         window.status.set_text("2 video selezionati. Playlist pronta per il download.")
         GLib.timeout_add(350, save)

@@ -2,6 +2,9 @@
 
 ## Aggiornamenti su main per la 1.1.1
 
+- Il pulsante **Accoda video** è accanto a **Scarica**. I video analizzati sono riconoscibili dal titolo e puoi accodarli anche mentre la coda è in corso.
+- I link vengono validati prima di essere passati a yt-dlp. I nomi delle playlist vengono confinati alla cartella di destinazione e gli errori comuni spiegano come riprovare.
+
 - Preset nominati per riusare destinazione, qualità, modalità e opzioni di download.
 - Cartelle per playlist, sottotitoli per lingua, metadati JSON o incorporati e scelta del formato finale.
 

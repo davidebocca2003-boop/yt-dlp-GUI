@@ -123,3 +123,28 @@ class WindowTests(unittest.TestCase):
         self.assertEqual(dialog.read_options(), options)
         dialog.languages.set_text("--invalid - value")
         self.assertFalse(dialog.apply_button.get_sensitive())
+
+    def test_analyzed_video_can_be_queued_with_a_title_while_queue_runs(self):
+        window = DownloaderWindow()
+        self.addCleanup(window.destroy)
+        link = "https://example.org/lezione"
+        window.url.set_text(link)
+        window.show_results(link, json.dumps({"title": "Una lezione", "formats": [
+            {"height": 720, "vcodec": "h264", "acodec": "aac", "ext": "mp4"},
+        ]}), [])
+        window.quality.set_active_id("720")
+        window.enqueue_selection()
+        self.assertEqual(window.queue[0][0], "Una lezione")
+        self.assertEqual(window.queue[0][3].quality, "720")
+        window.queue[0][2] = "In corso"
+        window.queue_active = window.queue[0].iter
+        window.queue_total = 1
+        window.quality.set_active_id("best")
+        with patch.object(window, "process", object()):
+            window.refresh()
+            self.assertTrue(window.add_queue_button.get_sensitive())
+            self.assertTrue(window.add_links_button.get_sensitive())
+            self.assertFalse(window.download_button.get_sensitive())
+            window.enqueue_selection()
+        self.assertEqual(len(window.queue), 2)
+        self.assertEqual(window.queue_total, 2)

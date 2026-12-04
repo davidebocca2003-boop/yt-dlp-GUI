@@ -54,6 +54,17 @@ class LinkTests(unittest.TestCase):
     def test_dns_error_takes_precedence_over_generic_extractor_error(self):
         self.assertIn("DNS", failure_message(["Failed to resolve", "ERROR: extractor failure"], 1))
 
+    def test_links_cannot_smuggle_credentials_or_controls(self):
+        for link in ("https://user:password@example.org/video", "https://example.org/a\tb",
+                     "https://example.org:bogus/v", "https://example.org/a b"):
+            self.assertFalse(is_web_url(link))
+        self.assertTrue(is_web_url("https://example.org:443/a%20b"))
+
+    def test_download_errors_give_an_action_in_italian(self):
+        self.assertIn("Aggiorna motore", failure_message(["ERROR: [youtube] Sign in to confirm you’re not a bot"], 1))
+        self.assertIn("FFmpeg", failure_message(["ERROR: ffprobe and ffmpeg not found"], 1))
+        self.assertIn("qualità", failure_message(["ERROR: Requested format is not available"], 1))
+
 
 class PreferencesTests(unittest.TestCase):
     def test_settings_validate_and_store_only_app_preferences(self):
