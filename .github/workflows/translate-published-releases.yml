@@ -1,0 +1,57 @@
+name: Translate published releases
+
+on:
+  push:
+    branches: [main]
+    paths: [.github/workflows/translate-published-releases.yml]
+
+permissions:
+  contents: write
+
+jobs:
+  translate:
+    if: github.event.deleted == false
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Update and verify release metadata
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          work="$(mktemp -d)"
+          versions=(0.1.0 0.2.0 1.1.0 1.1.1)
+          for version in "${versions[@]}"; do
+            tag="v$version"
+            gh release view "$tag" --json tagName,name,body,assets,isDraft,isPrerelease,url > "$work/$tag.before"
+            awk -v heading="## $version" '
+              /^## / { section = ($0 == heading); if (section) found = 1; next }
+              section { print }
+              END { if (!found) exit 1 }
+            ' CHANGELOG.md > "$work/$tag.md"
+            grep -q "[^[:space:]]" "$work/$tag.md"
+          done
+          for version in "${versions[@]}"; do
+            tag="v$version"
+            title="gui-dlp ${version%.0}"
+            gh release edit "$tag" --title "$title" --notes-file "$work/$tag.md"
+            gh release view "$tag" --json tagName,name,body,assets,isDraft,isPrerelease,url > "$work/$tag.after"
+            python3 - "$work" "$tag" "$title" <<'PY'
+          import json, sys
+          from pathlib import Path
+          directory, tag, title = sys.argv[1:]
+          root = Path(directory)
+          before = json.loads((root / f"{tag}.before").read_text())
+          after = json.loads((root / f"{tag}.after").read_text())
+          notes = (root / f"{tag}.md").read_text().strip()
+          assert after["name"] == title and after["body"].strip() == notes
+          for key in ("tagName", "isDraft", "isPrerelease"):
+              assert before[key] == after[key], key
+          def assets(data):
+              return sorted((entry["name"], entry["size"], entry["url"]) for entry in data["assets"])
+          assert assets(before) == assets(after)
+          print(f"Verified {tag}: {after['url']}")
+          PY
+          done
