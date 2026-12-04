@@ -1,0 +1,45 @@
+name: Pubblica release
+
+on:
+  push:
+    branches: [main]
+    paths: [VERSION]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: scarica-video-release
+  cancel-in-progress: false
+
+jobs:
+  test:
+    if: github.ref == 'refs/heads/main'
+    uses: ./.github/workflows/tests.yml
+
+  publish:
+    needs: test
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Prepara il pacchetto Linux
+        run: bash scripts/package-release.sh "$GITHUB_SHA"
+      - name: Pubblica su GitHub
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tag="v$(cat VERSION)"
+          if gh release view "$tag" > /dev/null 2>&1; then
+            echo "La release $tag è già presente."
+            exit 0
+          fi
+          gh release create "$tag" \
+            "dist/scarica-video-linux-$tag.zip" dist/SHA256SUMS \
+            --target "$GITHUB_SHA" --title "Scarica video $tag" \
+            --notes-file dist/release-notes.md

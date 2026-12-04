@@ -8,6 +8,8 @@ Si può incollare il link di un video o di una playlist, dare un’occhiata alla
 
 ## Come provarla
 
+Scarica lo ZIP dalla pagina [Release](https://github.com/davidebocca2003-boop/yt-dlp-GUI/releases/latest) ed estrailo. Accanto allo ZIP trovi il file `SHA256SUMS`. Se vuoi verificare il download, tieni i due file nella stessa cartella ed esegui `sha256sum -c SHA256SUMS`.
+
 Su Linux Mint, Ubuntu o Debian, installa le dipendenze:
 
 ```bash
@@ -42,6 +44,12 @@ Se un sito richiede l’accesso, puoi scegliere di usare i cookie di un browser 
 ```
 
 I test non accedono a YouTube. Per eseguire anche il test della finestra serve un display GTK o `xvfb-run`.
+
+## Versioni e segnalazioni
+
+Le modifiche sono raccolte nel [changelog](CHANGELOG.md). Per segnalare un problema, indica la distribuzione, la versione dell’app e il messaggio in **Dettagli**. Prima di incollarlo, rimuovi eventuali percorsi personali o dati della sessione.
+
+Per pubblicare una nuova versione, aggiorna `VERSION` e aggiungi la relativa sezione al changelog. Dopo il merge su `main`, GitHub Actions esegue i test, prepara lo ZIP con il checksum e pubblica il tag e la release.
 
 ## Crediti
 

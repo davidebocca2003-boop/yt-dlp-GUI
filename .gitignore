@@ -15,3 +15,5 @@ preferences.json
 *.flac
 *.srt
 *.vtt
+
+dist/
