@@ -62,3 +62,21 @@ class WindowTests(unittest.TestCase):
                     window.finished(0, "", [], [], None)
                     self.assertEqual(window.queue[2][2], "Completato")
                     self.assertIsNone(window.queue_active)
+
+    def test_queue_skips_exact_duplicates_but_keeps_other_formats(self):
+        window = DownloaderWindow()
+        self.addCleanup(window.destroy)
+        link = "https://example.com/video"
+        args = ["-f", "b", "--", link]
+        self.assertTrue(window.append_queue(args, "none", "Video"))
+        self.assertFalse(window.append_queue(args.copy(), "none", "Video"))
+        self.assertTrue(window.append_queue(["-f", "ba", "--", link], "none", "Audio"))
+        self.assertEqual(len(window.queue), 2)
+
+    def test_paste_opens_the_batch_dialog_with_multiple_links(self):
+        window = DownloaderWindow()
+        self.addCleanup(window.destroy)
+        clipboard = "https://example.com/video\nhttps://example.com/playlist"
+        with patch.object(window, "enqueue_links") as enqueue:
+            window.set_pasted_link(None, clipboard)
+            enqueue.assert_called_once_with(initial_text=clipboard)

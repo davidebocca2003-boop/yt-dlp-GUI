@@ -39,7 +39,9 @@ jobs:
             echo "La release $tag è già presente."
             exit 0
           fi
+          display_version="${tag#v}"
+          display_version="${display_version%.0}"
           gh release create "$tag" \
             "dist/scarica-video-linux-$tag.zip" dist/SHA256SUMS \
-            --target "$GITHUB_SHA" --title "Scarica video $tag" \
+            --target "$GITHUB_SHA" --title "Scarica video $display_version" \
             --notes-file dist/release-notes.md

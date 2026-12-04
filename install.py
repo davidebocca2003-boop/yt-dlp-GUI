@@ -11,7 +11,7 @@ from core import APP_ID, app_data_dir, user_directory
 
 
 SOURCE = Path(__file__).resolve().parent
-FILES = ("app.py", "core.py", "update_engine.py", "assets/scarica-video.png")
+FILES = ("VERSION", "app.py", "core.py", "update_engine.py", "assets/scarica-video.png")
 NAME = "Scarica video"
 
 

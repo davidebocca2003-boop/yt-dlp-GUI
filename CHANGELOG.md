@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.1.0
+
+- **Incolla** riconosce più link negli appunti e apre la coda con i link già compilati.
+- La coda salta le richieste identiche ancora in attesa. Lo stesso link può essere accodato con un formato diverso.
+- Durante lo scaricamento la barra indica quale link è in corso.
+- La finestra e il titolo della release mostrano la versione **1.1**.
+
 ## 0.2.0
 
 - Coda di download per più link a video e playlist, con inserimento di un link per riga.

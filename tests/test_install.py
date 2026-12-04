@@ -29,6 +29,7 @@ class InstallTests(unittest.TestCase):
             self.assertIn(f"Icon={install_dir}/assets/scarica-video.png", lines)
             self.assertTrue((install_dir / "app.py").is_file())
             self.assertTrue((install_dir / "core.py").is_file())
+            self.assertEqual((install_dir / "VERSION").read_text(), (ROOT / "VERSION").read_text())
             self.assertTrue((install_dir / "assets/scarica-video.png").is_file())
             self.assertEqual(engine.read_text(), "existing version")
             if shutil.which("desktop-file-validate"):

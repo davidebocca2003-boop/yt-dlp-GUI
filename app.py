@@ -27,11 +27,12 @@ from core import (
 
 APP_DIR = Path(__file__).resolve().parent
 ICON = APP_DIR / "assets" / "scarica-video.png"
+VERSION = (APP_DIR / "VERSION").read_text(encoding="ascii").strip().removesuffix(".0")
 
 
 class DownloaderWindow(Gtk.Window):
     def __init__(self):
-        super().__init__(title="Scarica video con yt-dlp")
+        super().__init__(title=f"Scarica video · {VERSION}")
         self.set_default_size(850, 540)
         self.set_icon_from_file(str(ICON))
         self.set_border_width(18)
@@ -49,6 +50,7 @@ class DownloaderWindow(Gtk.Window):
         self.details = ""
         self.queue_active = None
         self.queue_processed = 0
+        self.queue_total = 0
         self.queue_failures = 0
         preferences = load_preferences()
 
@@ -226,8 +228,13 @@ class DownloaderWindow(Gtk.Window):
         clipboard.request_text(self.set_pasted_link)
 
     def set_pasted_link(self, _, text, *_args):
-        if text and self.process is None:
-            self.url.set_text(text.strip())
+        if not text or self.process is not None:
+            return
+        links, _ = queued_links(text)
+        if len(links) > 1:
+            self.enqueue_links(initial_text=text)
+        else:
+            self.url.set_text(links[0] if links else text.strip())
             self.url.grab_focus()
 
     def remember_preferences(self, *_):
@@ -408,17 +415,21 @@ class DownloaderWindow(Gtk.Window):
             self.start(args, "Download in corso…", None, browser=browser)
 
     def append_queue(self, args, browser, label):
-        self.queue.append([args[-1], label, "In coda", (args, browser)])
+        job = (args, browser)
+        if any(row[2] == "In coda" and row[3] == job for row in self.queue):
+            return False
+        self.queue.append([args[-1], label, "In coda", job])
         self.queue_panel.set_expanded(True)
+        return True
 
     def enqueue_selection(self, *_):
         job = self.selected_download()
         if job:
-            self.append_queue(*job)
-            self.status.set_text("Selezione aggiunta alla coda.")
+            added = self.append_queue(*job)
+            self.status.set_text("Selezione aggiunta alla coda." if added else "La selezione è già in coda.")
             self.refresh()
 
-    def enqueue_links(self, *_):
+    def enqueue_links(self, *_args, initial_text=""):
         folder = self.folder.get_filename()
         if not folder:
             self.status.set_text("Scegli una cartella di destinazione.")
@@ -430,6 +441,7 @@ class DownloaderWindow(Gtk.Window):
         area = dialog.get_content_area()
         area.pack_start(Gtk.Label(label="Incolla un link per riga. Verrà usata la migliore qualità disponibile."), False, False, 8)
         text = Gtk.TextView(wrap_mode=Gtk.WrapMode.WORD_CHAR)
+        text.get_buffer().set_text(initial_text)
         scroll = Gtk.ScrolledWindow()
         scroll.add(text)
         area.pack_start(scroll, True, True, 4)
@@ -443,12 +455,15 @@ class DownloaderWindow(Gtk.Window):
         mode = self.mode.get_active_id()
         label = f"{self.mode.get_active_text()} · Migliore disponibile"
         browser = self.cookies.get_active_id()
+        added = 0
         for link in links:
             args = download_args(
                 link, folder, mode, "best", best_format_args(mode, self.can_merge), self.playlist_option()
             )
-            self.append_queue(args, browser, label)
-        message = f"Link aggiunti: {len(links)}."
+            added += self.append_queue(args, browser, label)
+        message = f"Link aggiunti: {added}."
+        if added < len(links):
+            message += f" Duplicati saltati: {len(links) - added}."
         if invalid:
             message += f" Righe non valide ignorate: {invalid}."
         self.status.set_text(message)
@@ -470,6 +485,7 @@ class DownloaderWindow(Gtk.Window):
         if self.process or not self.binary:
             return
         self.queue_processed = self.queue_failures = 0
+        self.queue_total = sum(row[2] == "In coda" for row in self.queue)
         self.next_queue_job()
 
     def next_queue_job(self):
@@ -478,12 +494,13 @@ class DownloaderWindow(Gtk.Window):
                 args, browser = row[3]
                 self.queue_active = row.iter
                 row[2] = "In corso"
-                if not self.start(args, f"Coda · download {self.queue_processed + 1}…", None, browser=browser):
+                if not self.start(args, "Download dalla coda…", None, browser=browser):
                     row[2] = "In coda"
                     self.queue_active = None
                 self.refresh()
                 return
         self.progress.set_fraction(1)
+        self.progress.set_show_text(False)
         self.status.set_text(
             f"Coda terminata. Completati: {self.queue_processed - self.queue_failures}. Errori: {self.queue_failures}."
         )
@@ -494,6 +511,7 @@ class DownloaderWindow(Gtk.Window):
         if self.cancelled:
             row[2] = "In coda"
             self.progress.set_fraction(0)
+            self.progress.set_show_text(False)
             self.status.set_text("Coda interrotta. Premi Scarica coda per riprendere.")
             return
         self.queue_processed += 1
@@ -539,6 +557,9 @@ class DownloaderWindow(Gtk.Window):
         self.cancelled = False
         self.details = ""
         self.progress.set_fraction(0)
+        self.progress.set_show_text(self.queue_active is not None)
+        if self.queue_active is not None:
+            self.progress.set_text(f"Link {self.queue_processed + 1} di {self.queue_total}")
         self.status.set_text(message)
         self.refresh()
         threading.Thread(target=self.run, args=(self.process, result_callback), daemon=True).start()
