@@ -21,8 +21,3 @@ jobs:
           sudo apt-get install -y --no-install-recommends python3-gi gir1.2-gtk-3.0 xvfb xauth desktop-file-utils
       - name: Test dell’app e dell’installazione
         run: xvfb-run -a /usr/bin/python3 -m unittest discover -s tests -v
-      - name: Cattura la finestra per il README
-        if: github.event_name == 'push' && contains(github.event.head_commit.message, '[screenshot]')
-        run: |
-          xvfb-run -a /usr/bin/python3 scripts/capture-screenshot.py /tmp/scarica-video.png
-          base64 -w 768 /tmp/scarica-video.png | sed 's/^/SCREENSHOT:/'
