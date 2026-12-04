@@ -73,7 +73,7 @@ class DownloaderWindow(Gtk.Window):
         self.update_button = self.button(link_bar, "Aggiorna motore", self.update_engine)
         self.update_button.set_tooltip_text("Scarica le versioni ufficiali di yt-dlp e Deno nella cartella dell’app.")
 
-        self.single_video = Gtk.CheckButton(label="Solo il video del link")
+        self.single_video = Gtk.CheckButton(label="Solo il video del link (per playlist)")
         self.single_video.set_tooltip_text("Usa il singolo video anche se il link contiene un riferimento a una playlist.")
         self.single_video.connect("toggled", self.link_changed)
         layout.pack_start(self.single_video, False, False, 0)
