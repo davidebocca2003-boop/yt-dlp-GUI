@@ -722,14 +722,14 @@ class OptionsDialog(Gtk.Dialog):
         self.get_content_area().pack_start(grid, True, True, 0)
         current = window.download_options
         mode = window.mode.get_active_id()
-        self.container = Gtk.ComboBoxText()
-        self.container.append("original", "Originale")
+        self.format_picker = Gtk.ComboBoxText()
+        self.format_picker.append("original", "Originale")
         for fmt in AUDIO_CONTAINERS if mode == "audio" else VIDEO_CONTAINERS:
-            self.container.append(fmt, fmt.upper())
-        self.container.set_active_id(current.container_for(mode))
-        self.container.set_sensitive(window.can_merge)
+            self.format_picker.append(fmt, fmt.upper())
+        self.format_picker.set_active_id(current.container_for(mode))
+        self.format_picker.set_sensitive(window.can_merge)
         grid.attach(Gtk.Label(label="Formato file", xalign=0), 0, 0, 1, 1)
-        grid.attach(self.container, 1, 0, 2, 1)
+        grid.attach(self.format_picker, 1, 0, 2, 1)
 
         self.subtitles = Gtk.ComboBoxText()
         for value, label in (("none", "Nessuno"), ("manual", "Pubblicati"), ("auto", "Pubblicati o automatici")):
@@ -799,7 +799,7 @@ class OptionsDialog(Gtk.Dialog):
         return DownloadOptions(
             self.group.get_active(), subtitles, languages if subtitles != "none" else "it,en",
             self.metadata.get_active(), self.embed.get_active() and self.parent_window.can_merge,
-            self.container.get_active_id() if self.parent_window.can_merge else "original",
+            self.format_picker.get_active_id() if self.parent_window.can_merge else "original",
         )
 
     def save_current_preset(self, *_):
