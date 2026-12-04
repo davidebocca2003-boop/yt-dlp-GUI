@@ -1,4 +1,5 @@
 import hashlib
+import os
 import platform
 import re
 import shutil
@@ -9,7 +10,8 @@ from pathlib import Path
 from urllib.request import urlopen
 
 
-from core import app_data_dir
+from core import app_data_dir, load_preferences
+from i18n import set_language, translate as _
 
 
 BIN = app_data_dir() / "bin"
@@ -19,7 +21,7 @@ def fetch(url, limit):
     with urlopen(url, timeout=20) as response:
         content = response.read(limit + 1)
     if len(content) > limit:
-        raise ValueError("Il file scaricato è troppo grande.")
+        raise ValueError(_("The downloaded file is too large."))
     return content
 
 
@@ -34,12 +36,12 @@ def verified_asset(release, asset, checksum_file, limit):
             expected = fields[0].lower()
             break
     else:
-        raise ValueError(f"Checksum assente per {asset}.")
+        raise ValueError(_("Checksum missing for {asset}.", asset=asset))
     if not re.fullmatch(r"[a-f0-9]{64}", expected):
-        raise ValueError(f"Checksum non valido per {asset}.")
+        raise ValueError(_("Invalid checksum for {asset}.", asset=asset))
     content = fetch(f"{release}/{asset}", limit)
     if hashlib.sha256(content).hexdigest() != expected:
-        raise ValueError(f"Verifica SHA-256 fallita per {asset}.")
+        raise ValueError(_("SHA-256 verification failed for {asset}.", asset=asset))
     return content
 
 
@@ -59,7 +61,7 @@ def update():
 
         arch = platform.machine()
         if arch not in {"x86_64", "aarch64"}:
-            raise ValueError(f"L’aggiornamento automatico di Deno non supporta l’architettura {arch}.")
+            raise ValueError(_("Automatic Deno updates do not support {arch}.", arch=arch))
         asset = f"deno-{arch}-unknown-linux-gnu.zip"
         archive = staging / asset
         archive.write_bytes(verified_asset(
@@ -74,11 +76,12 @@ def update():
         subprocess.run([str(deno), "--version"], check=True, stdout=subprocess.DEVNULL, timeout=15)
         deno.replace(BIN / "deno")
         downloader.replace(BIN / "yt-dlp")
-    print(f"yt-dlp {yt_dlp_version} e Deno pronti. Premi Analizza per riprovare.")
+    print(_("yt-dlp {version} and Deno are ready. Select Analyze to try again.", version=yt_dlp_version))
 
 
 if __name__ == "__main__":
+    set_language(os.environ.get("GUI_DLP_LANGUAGE") or load_preferences().get("language"))
     try:
         update()
     except (OSError, ValueError, zipfile.BadZipFile, subprocess.SubprocessError) as error:
-        raise SystemExit(f"Errore durante l’aggiornamento del motore: {error}") from None
+        raise SystemExit(_("Downloader update failed: {error}", error=error)) from None

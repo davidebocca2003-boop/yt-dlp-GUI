@@ -26,11 +26,13 @@ class InstallTests(unittest.TestCase):
             entry = data / "applications/yt-dlp-gui.desktop"
             lines = entry.read_text().splitlines()
             self.assertIn(f'Exec=/usr/bin/python3 "{install_dir}/app.py"', lines)
-            self.assertIn(f"Icon={install_dir}/assets/scarica-video.png", lines)
+            self.assertIn(f"Icon={install_dir}/assets/gui-dlp.png", lines)
             self.assertTrue((install_dir / "app.py").is_file())
+            self.assertIn("Name=gui-dlp", lines)
             self.assertTrue((install_dir / "core.py").is_file())
+            self.assertTrue((install_dir / "i18n.py").is_file())
             self.assertEqual((install_dir / "VERSION").read_text(), (ROOT / "VERSION").read_text())
-            self.assertTrue((install_dir / "assets/scarica-video.png").is_file())
+            self.assertTrue((install_dir / "assets/gui-dlp.png").is_file())
             self.assertEqual(engine.read_text(), "existing version")
             if shutil.which("desktop-file-validate"):
                 subprocess.run(["desktop-file-validate", str(entry)], check=True)

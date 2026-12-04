@@ -63,10 +63,10 @@ class LinkTests(unittest.TestCase):
             self.assertFalse(is_web_url(link))
         self.assertTrue(is_web_url("https://example.org:443/a%20b"))
 
-    def test_download_errors_give_an_action_in_italian(self):
-        self.assertIn("Aggiorna motore", failure_message(["ERROR: [youtube] Sign in to confirm you’re not a bot"], 1))
+    def test_download_errors_give_an_action(self):
+        self.assertIn("Update downloader", failure_message(["ERROR: [youtube] Sign in to confirm you’re not a bot"], 1))
         self.assertIn("FFmpeg", failure_message(["ERROR: ffprobe and ffmpeg not found"], 1))
-        self.assertIn("qualità", failure_message(["ERROR: Requested format is not available"], 1))
+        self.assertIn("quality", failure_message(["ERROR: Requested format is not available"], 1))
 
 
 class PreferencesTests(unittest.TestCase):

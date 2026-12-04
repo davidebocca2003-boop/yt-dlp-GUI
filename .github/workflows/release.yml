@@ -1,4 +1,4 @@
-name: Pubblica release
+name: Publish release
 
 on:
   push:
@@ -10,7 +10,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: scarica-video-release
+  group: gui-dlp-release
   cancel-in-progress: false
 
 jobs:
@@ -27,21 +27,21 @@ jobs:
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
-      - name: Prepara il pacchetto Linux
+      - name: Build Linux packages
         run: bash scripts/package-release.sh "$GITHUB_SHA"
-      - name: Pubblica su GitHub
+      - name: Publish on GitHub
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           tag="v$(cat VERSION)"
           if gh release view "$tag" > /dev/null 2>&1; then
-            echo "La release $tag è già presente."
+            echo "Release $tag already exists."
             exit 0
           fi
           display_version="${tag#v}"
           display_version="${display_version%.0}"
           gh release create "$tag" \
-            dist/Scarica-video-Linux.deb dist/Scarica-video-Linux.zip dist/SHA256SUMS \
-            --target "$GITHUB_SHA" --title "Scarica video $display_version" \
+            dist/gui-dlp-linux.deb dist/gui-dlp-linux.zip dist/SHA256SUMS \
+            --target "$GITHUB_SHA" --title "gui-dlp $display_version" \
             --notes-file dist/release-notes.md

@@ -23,17 +23,17 @@ def capture(path):
     window.folder.set_filename(str(destination))
     window.download_options = DownloadOptions(playlist_folders=True, subtitles="manual",
                                              languages="it,en", metadata_json=True, container="mkv")
-    url = "https://example.org/playlist/natura"
+    url = "https://example.org/playlist/nature"
     formats = [{"height": 720, "vcodec": "h264", "acodec": "aac", "ext": "mp4"}]
     window.url.set_text(url)
     window.show_all()
 
     def prepare():
-        window.show_results(url, json.dumps({"title": "Gite e paesaggi", "entries": [
+        window.show_results(url, json.dumps({"title": "Nature walks", "entries": [
             {"title": name, "formats": formats} for name in
-            ("Un sentiero tra i larici", "Lago al mattino", "Nuvole in movimento")
+            ("A trail through the larches", "Morning on the lake", "Passing clouds")
         ]}), [])
-        window.image.set_from_file(str(Path(__file__).resolve().parents[1] / "assets/scarica-video.png"))
+        window.image.set_from_file(str(Path(__file__).resolve().parents[1] / "assets/gui-dlp.png"))
         window.preview_message.set_text("")
         if window.preview_timer:
             GLib.source_remove(window.preview_timer)
@@ -44,7 +44,7 @@ def capture(path):
         window.append_queue(DownloadJob(url, "/tmp", "video", "720", False, (1, 2),
                                         options=window.download_options, title=window.loaded_title))
         window.refresh()
-        window.status.set_text("2 video selezionati. Playlist pronta per il download.")
+        window.status.set_text("2 videos selected. Playlist ready to download.")
         GLib.timeout_add(350, save)
         return False
 
@@ -61,10 +61,10 @@ def capture(path):
     GLib.timeout_add_seconds(8, Gtk.main_quit)
     Gtk.main()
     if not path.is_file():
-        raise SystemExit("Impossibile catturare la finestra GTK.")
+        raise SystemExit("Could not capture the GTK window.")
 
 
 if __name__ == "__main__":
     with tempfile.TemporaryDirectory() as isolated:
-        with patch.dict("os.environ", XDG_CONFIG_HOME=isolated, XDG_STATE_HOME=isolated):
+        with patch.dict("os.environ", XDG_CONFIG_HOME=isolated, XDG_STATE_HOME=isolated, LC_ALL="C.UTF-8"):
             capture(Path(sys.argv[1]))

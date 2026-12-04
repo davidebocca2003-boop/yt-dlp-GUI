@@ -11,8 +11,8 @@ from core import APP_ID, app_data_dir, user_directory
 
 
 SOURCE = Path(__file__).resolve().parent
-FILES = ("VERSION", "app.py", "core.py", "update_engine.py", "assets/scarica-video.png")
-NAME = "Scarica video"
+FILES = ("VERSION", "app.py", "core.py", "i18n.py", "update_engine.py", "assets/gui-dlp.png")
+NAME = "gui-dlp"
 
 
 def desktop_directory():
@@ -37,11 +37,11 @@ def exec_argument(path):
 
 def launcher_contents(app_dir):
     script = exec_argument(app_dir / "app.py")
-    icon = desktop_string(app_dir / "assets/scarica-video.png")
+    icon = desktop_string(app_dir / "assets/gui-dlp.png")
     template = (SOURCE / "packaging/linux/yt-dlp-gui.desktop").read_text(encoding="utf-8")
     return template.replace(
         "Exec=/usr/bin/python3 /usr/share/yt-dlp-gui/app.py", f"Exec=/usr/bin/python3 {script}"
-    ).replace("Icon=/usr/share/yt-dlp-gui/assets/scarica-video.png", f"Icon={icon}")
+    ).replace("Icon=/usr/share/yt-dlp-gui/assets/gui-dlp.png", f"Icon={icon}")
 
 
 def write_launcher(path, contents, executable=False):
@@ -72,15 +72,21 @@ def install(add_desktop):
     if add_desktop:
         desktop = desktop_directory()
         if desktop == Path.home():
-            print("Cartella Scrivania disattivata. Il collegamento è disponibile nel menu.")
+            print("Desktop folder disabled. The launcher is available in the application menu.")
         else:
             shortcut = desktop / f"{NAME}.desktop"
             write_launcher(shortcut, contents, executable=True)
-            print(f"Scrivania: {shortcut}")
+            legacy = desktop / "Scarica video.desktop"
+            if legacy.is_file() and not legacy.is_symlink():
+                lines = legacy.read_text(encoding="utf-8", errors="replace").splitlines()
+                launch_target = f"Exec=/usr/bin/python3 {exec_argument(app_dir / 'app.py')}"
+                if "Name=Scarica video" in lines and launch_target in lines:
+                    legacy.unlink()
+            print(f"Desktop: {shortcut}")
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--no-desktop", action="store_true", help="Crea solo il collegamento nel menu.")
+    parser.add_argument("--no-desktop", action="store_true", help="Create the menu launcher only.")
     args = parser.parse_args()
     install(add_desktop=not args.no_desktop)

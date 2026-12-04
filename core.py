@@ -6,6 +6,8 @@ from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from urllib.parse import urlsplit
 
+from i18n import LANGUAGES, translate as _
+
 
 APP_ID = "yt-dlp-gui"
 
@@ -33,11 +35,17 @@ def load_preferences():
         preferences["folder"] = folder
     if values.get("mode") in ("video", "audio"):
         preferences["mode"] = values["mode"]
+    if values.get("language") in LANGUAGES:
+        preferences["language"] = values["language"]
     return preferences
 
 
-def save_preferences(folder, mode):
-    write_json(preferences_file(), {"folder": folder, "mode": mode})
+def save_preferences(folder, mode, language=None):
+    values = {"folder": folder, "mode": mode}
+    language = language if language in LANGUAGES else load_preferences().get("language")
+    if language:
+        values["language"] = language
+    write_json(preferences_file(), values)
 
 
 def read_json(path, fallback):
@@ -95,11 +103,11 @@ def format_choices(entries, mode, can_merge):
         return {}
     common = set.intersection(*(values for _, values in availability))
     if mode == "video":
-        choices = {"best": "Migliore per ogni video"}
+        choices = {"best": _("Best for each video")}
         choices.update((str(height), f"{height}p") for height in sorted(common, reverse=True))
         return choices
-    choices = {"best": "Migliore per ogni elemento"}
-    choices.update((ext, f"{ext.upper()} originale") for ext in sorted(common))
+    choices = {"best": _("Best for each item")}
+    choices.update((ext, _("Original {ext}", ext=ext.upper())) for ext in sorted(common))
     if can_merge:
         choices["mp3"] = "MP3"
     return choices
@@ -110,23 +118,23 @@ def failure_message(errors, returncode):
     if any(marker in messages for marker in (
         "failed to resolve", "name or service not known", "temporary failure in name resolution",
     )):
-        return "Impossibile raggiungere il sito (errore DNS). Controlla la connessione e riprova."
+        return _("Could not reach the site (DNS error). Check your connection and try again.")
     if "sign in to confirm" in messages or "login required" in messages:
-        return "Il sito richiede una verifica. Premi Aggiorna motore o controlla la sessione del browser."
+        return _("The site requires verification. Select Update downloader or check the browser session.")
     if ("ffmpeg not found" in messages or "ffmpeg is not installed" in messages
             or "ffprobe and ffmpeg not found" in messages):
-        return "FFmpeg non è disponibile. Installa FFmpeg o scegli un formato originale."
+        return _("FFmpeg is unavailable. Install FFmpeg or choose an original format.")
     if "requested format is not available" in messages:
-        return "La qualità o il formato richiesto non è disponibile. Analizza il link e scegli tra le opzioni offerte."
+        return _("The requested quality or format is unavailable. Analyze the link and choose an available option.")
     if "no space left on device" in messages:
-        return "La destinazione è piena. Libera spazio o scegli un’altra cartella."
+        return _("The destination is full. Free up space or choose another folder.")
     if "unable to open for writing" in messages and "permission denied" in messages:
-        return "L’app non può scrivere nella cartella scelta. Seleziona un’altra destinazione."
+        return _("The app cannot write to the selected folder. Choose another destination.")
     detail = next(
         (line for line in reversed(errors) if line.startswith("ERROR:")),
         errors[-1] if errors else "",
     )
-    return detail[:450] or f"L’operazione è terminata con il codice {returncode}."
+    return detail[:450] or _("The operation exited with code {returncode}.", returncode=returncode)
 
 
 def playlist_rows(info):
@@ -305,9 +313,9 @@ class DownloadJob:
 
     @property
     def label(self):
-        mode = "Solo audio" if self.mode == "audio" else "Video"
+        mode = _("Audio only") if self.mode == "audio" else "Video"
         if self.quality == "best":
-            quality = "Migliore disponibile"
+            quality = _("Best available")
         elif self.mode == "audio":
             quality = self.quality.upper()
         else:

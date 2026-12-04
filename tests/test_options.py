@@ -31,8 +31,8 @@ class OptionsTests(unittest.TestCase):
             with patch.dict(os.environ, XDG_CONFIG_HOME=directory, XDG_STATE_HOME=directory):
                 options = DownloadOptions(metadata_json=True, subtitles="manual", languages="it")
                 preset = DownloadPreset(directory, "video", "720", False, options)
-                save_presets({"Lezioni": preset})
-                self.assertEqual(load_presets(), {"Lezioni": preset})
+                save_presets({"Lessons": preset})
+                self.assertEqual(load_presets(), {"Lessons": preset})
                 job = DownloadJob("https://example.org/v", directory, "video", "720", False, options=options)
                 save_queue([(job, False)])
                 self.assertEqual(load_queue(), [(job, False)])

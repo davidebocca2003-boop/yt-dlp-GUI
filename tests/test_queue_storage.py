@@ -11,13 +11,13 @@ class QueueStorageTests(unittest.TestCase):
     def test_round_trip_preserves_selection_and_excludes_browser_sessions(self):
         with tempfile.TemporaryDirectory() as state:
             with patch.dict(os.environ, XDG_STATE_HOME=state):
-                first = DownloadJob("https://example.com/playlist", state, "video", "720", False, (2, 4), title="Lezioni")
+                first = DownloadJob("https://example.com/playlist", state, "video", "720", False, (2, 4), title="Lessons")
                 error = DownloadJob("https://example.com/audio", state, "audio", "m4a", True)
                 private = DownloadJob("https://example.com/private", state, "video", "best", True, browser="firefox")
                 save_queue([(first, False), (error, True), (private, False)])
                 restored = load_queue()
                 self.assertEqual(restored, [(first, False), (error, True)])
-                self.assertEqual(restored[0][0].title, "Lezioni")
+                self.assertEqual(restored[0][0].title, "Lessons")
                 self.assertNotIn("private", queue_file().read_text())
 
     def test_invalid_records_are_ignored_and_commands_are_rebuilt(self):

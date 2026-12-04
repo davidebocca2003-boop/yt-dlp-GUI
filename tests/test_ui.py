@@ -12,12 +12,12 @@ except ImportError:
     DownloaderWindow = None
 
 
-@unittest.skipUnless(DownloaderWindow and Gtk.init_check()[0], "Serve un display GTK o Xvfb")
+@unittest.skipUnless(DownloaderWindow and Gtk.init_check()[0], "Requires a GTK display or Xvfb")
 class WindowTests(unittest.TestCase):
     def setUp(self):
         directory = tempfile.TemporaryDirectory()
         self.addCleanup(directory.cleanup)
-        env = patch.dict(os.environ, XDG_STATE_HOME=directory.name, XDG_CONFIG_HOME=directory.name)
+        env = patch.dict(os.environ, XDG_STATE_HOME=directory.name, XDG_CONFIG_HOME=directory.name, LC_ALL="C.UTF-8")
         env.start()
         self.addCleanup(env.stop)
 
@@ -51,21 +51,21 @@ class WindowTests(unittest.TestCase):
         with patch.object(window, "start", return_value=True) as start:
             window.start_queue()
             self.assertEqual(start.call_args.args[0][-1], links[0])
-            window.finished(1, "", ["ERROR: link non disponibile"], [], None)
-            self.assertTrue(window.queue[0][2].startswith("Errore"))
+            window.finished(1, "", ["ERROR: link unavailable"], [], None)
+            self.assertTrue(window.queue[0][2].startswith("Failed"))
             self.assertEqual(start.call_args.args[0][-1], links[1])
             window.cancelled = True
             window.finished(-15, "", [], [], None)
-            self.assertEqual([row[2] for row in window.queue][1:], ["In coda", "In coda"])
+            self.assertEqual([row[2] for row in window.queue][1:], ["Queued", "Queued"])
             self.assertEqual(start.call_count, 2)
             window.cancelled = False
             window.start_queue()
             self.assertEqual(start.call_args.args[0][-1], links[1])
             window.finished(0, "", [], [], None)
-            self.assertEqual(window.queue[1][2], "Completato")
+            self.assertEqual(window.queue[1][2], "Completed")
             self.assertEqual(start.call_args.args[0][-1], links[2])
             window.finished(0, "", [], [], None)
-            self.assertEqual(window.queue[2][2], "Completato")
+            self.assertEqual(window.queue[2][2], "Completed")
             self.assertIsNone(window.queue_active)
 
     def test_queue_skips_exact_duplicates_but_keeps_other_formats(self):
@@ -93,7 +93,7 @@ class WindowTests(unittest.TestCase):
         done = DownloadJob("https://example.com/done", "/tmp", "audio", "best", True)
         first.append_queue(pending)
         first.append_queue(done)
-        first.queue[1][2] = "Completato"
+        first.queue[1][2] = "Completed"
         first.remember_queue()
         first.clear_completed()
         self.assertEqual(len(first.queue), 1)
@@ -125,14 +125,14 @@ class WindowTests(unittest.TestCase):
         self.addCleanup(window.destroy)
         link = "https://example.org/lezione"
         window.url.set_text(link)
-        window.show_results(link, json.dumps({"title": "Una lezione", "formats": [
+        window.show_results(link, json.dumps({"title": "A lesson", "formats": [
             {"height": 720, "vcodec": "h264", "acodec": "aac", "ext": "mp4"},
         ]}), [])
         window.quality.set_active_id("720")
         window.enqueue_selection()
-        self.assertEqual(window.queue[0][0], "Una lezione")
+        self.assertEqual(window.queue[0][0], "A lesson")
         self.assertEqual(window.queue[0][3].quality, "720")
-        window.queue[0][2] = "In corso"
+        window.queue[0][2] = "Downloading"
         window.queue_active = window.queue[0].iter
         window.queue_total = 1
         window.quality.set_active_id("best")
@@ -144,3 +144,17 @@ class WindowTests(unittest.TestCase):
             window.enqueue_selection()
         self.assertEqual(len(window.queue), 2)
         self.assertEqual(window.queue_total, 2)
+
+    def test_language_selection_is_applied_when_reopened(self):
+        window = DownloaderWindow()
+        self.addCleanup(window.destroy)
+        self.assertEqual(window.analyze_button.get_label(), "Analyze")
+        window.language_choice.set_active_id("it")
+        self.assertIn("Restart", window.status.get_text())
+        second = DownloaderWindow()
+        self.addCleanup(second.destroy)
+        self.assertEqual(second.analyze_button.get_label(), "Analizza")
+        self.assertEqual(second.add_queue_button.get_label(), "Accoda video")
+        self.assertTrue(second.get_title().startswith("gui-dlp"))
+        from i18n import set_language
+        self.addCleanup(set_language, "en")

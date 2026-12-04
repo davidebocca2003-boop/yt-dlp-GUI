@@ -1,10 +1,11 @@
 [Desktop Entry]
 Type=Application
-Name=Scarica video
-Comment=Scarica video, playlist e tracce audio con yt-dlp
+Name=gui-dlp
+Comment=Download videos, playlists, and audio with yt-dlp
+Comment[it]=Scarica video, playlist e tracce audio con yt-dlp
 TryExec=/usr/bin/python3
 Exec=/usr/bin/python3 /usr/share/yt-dlp-gui/app.py
-Icon=/usr/share/yt-dlp-gui/assets/scarica-video.png
+Icon=/usr/share/yt-dlp-gui/assets/gui-dlp.png
 Terminal=false
 Categories=AudioVideo;
 StartupNotify=false

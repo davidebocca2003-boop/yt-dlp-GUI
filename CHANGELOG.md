@@ -1,51 +1,52 @@
 # Changelog
 
-## Su main, dopo la 1.1.1
+## On main, after 1.1.1
 
-Queste modifiche sono nel sorgente di `main`.
+### Interface and localization
 
-### Coda
+- Renamed the application and desktop launcher to **gui-dlp**.
+- Added an **English / Italiano** selector. The setting is saved and takes effect when the app reopens.
+- Translated the repository documentation, installer and build messages, and the README screenshot into English.
+- Opening the launcher again brings the existing window to the front.
+- The **Only this video (for playlist links)** checkbox explains when the option applies.
 
-- **Accoda video** è accanto a **Scarica**. I video già analizzati compaiono con il loro titolo e puoi accodarli anche mentre sono in corso altri download.
-- La coda conserva i link in attesa o da riprovare, insieme alle impostazioni scelte. I link aggiunti con i cookie del browser restano nella finestra corrente.
-- **Pulisci completati** rimuove le voci concluse dalla lista. I file restano nella cartella di destinazione.
+### Queue
 
-### Opzioni di download
+- **Queue video** is next to **Download**. Analyzed videos show their titles in the queue, and new items can be added while other downloads are running.
+- The queue restores pending and failed links with their settings. Links added with browser cookies remain in the current window.
+- **Clear completed** removes finished items from the queue while keeping the files in the download folder.
 
-- I preset nominati salvano modalità, qualità, formato, cartella e altre opzioni di download.
-- Le playlist possono essere raccolte in cartelle dedicate, con i video numerati in ordine.
-- Puoi scegliere il formato finale, scaricare i sottotitoli nelle lingue che ti servono e salvare i metadati in JSON o incorporarli nel file.
+### Download options and reliability
 
-### Interfaccia e affidabilità
-
-- Aprire di nuovo il collegamento porta in primo piano la finestra già aperta.
-- La casella **Solo il video del link (per playlist)** chiarisce quando usare l’opzione. Il README mostra la finestra aggiornata e raccoglie le istruzioni tecniche in sezioni richiudibili.
-- L’app verifica i link prima di passarli a yt-dlp e tiene le cartelle delle playlist dentro la destinazione scelta. Per gli errori più comuni, indica come riprovare.
+- Named presets save the mode, quality, format, destination, and download options.
+- Playlists can be stored in dedicated folders with sequentially numbered files.
+- Select an output format, download subtitles in chosen languages, and save metadata as JSON or embed it in media files.
+- Validate links before passing them to yt-dlp and keep playlist folders inside the chosen destination. Common errors include instructions for retrying.
 
 ## 1.1.1
 
-- Aggiunto un pacchetto `.deb` da aprire con il gestore pacchetti.
-- Aggiunti i link diretti al `.deb` e allo ZIP. Lo ZIP permette di installare l’app nel proprio account.
-- Entrambi i file sono accompagnati da un checksum SHA-256.
+- Added a `.deb` package for installation through the package manager.
+- Added direct links to the `.deb` and the ZIP installer for user-local installation.
+- Both packages include SHA-256 checksums.
 
 ## 1.1.0
 
-- **Incolla** riconosce più link negli appunti e apre la coda con la lista già compilata.
-- La coda salta le richieste identiche ancora in attesa. Puoi riaccodare lo stesso link con un altro formato.
-- La barra di avanzamento indica quale link è in corso.
-- La finestra e il titolo della release mostrano la versione **1.1**.
+- **Paste** detects multiple links and opens the queue dialog with those links already entered.
+- The queue skips identical pending jobs. The same link can be queued in another format.
+- The progress bar shows which link is being processed.
+- The window and release title show version **1.1**.
 
 ## 0.2.0
 
-- Introdotta la coda per video e playlist, con un link per riga.
-- Le selezioni già analizzate conservano qualità, modalità audio o video ed elementi spuntati.
-- I download partono in ordine. Puoi interrompere la coda, riprenderla e ritentare i link falliti.
+- Added a download queue for videos and playlists, with one link per line.
+- Queued selections retain their quality, audio or video mode, and checked playlist items.
+- Downloads run in order. The queue can be paused and resumed, and failed links can be retried.
 
 ## 0.1.0
 
-Prima versione di Scarica video per Linux.
+First Linux release.
 
-- Analisi di video e playlist, con miniature e selezione degli elementi.
-- Qualità rilevate tramite yt-dlp e modalità **Solo audio**, con conversione in MP3 se FFmpeg è disponibile.
-- Cookie del browser facoltativi e aggiornamento di yt-dlp e Deno dall’app.
-- Installer per l’utente corrente, con collegamento sulla Scrivania e voce nel menu delle applicazioni.
+- Video and playlist analysis, with thumbnails and item selection.
+- Quality selection using yt-dlp, plus an audio-only mode and MP3 conversion when FFmpeg is installed.
+- Optional browser cookies and in-app updates for yt-dlp and Deno.
+- User-local installer with desktop and application menu launchers.

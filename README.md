@@ -1,49 +1,53 @@
-# Scarica video
+# gui-dlp
 
-Scarica video è un’interfaccia GTK per yt-dlp su Linux. Consente di visualizzare l’anteprima di video e playlist, scegliere il formato e gestire più download in coda.
+gui-dlp is a GTK interface for yt-dlp on Linux. It can preview videos and playlists, select download formats, and manage several downloads in a queue.
 
-**[Scarica per Linux (.deb)](https://github.com/davidebocca2003-boop/yt-dlp-GUI/releases/latest/download/Scarica-video-Linux.deb)** · [Scarica lo ZIP](https://github.com/davidebocca2003-boop/yt-dlp-GUI/releases/latest/download/Scarica-video-Linux.zip)
+**[Download the current source ZIP](https://github.com/davidebocca2003-boop/yt-dlp-GUI/archive/refs/heads/main.zip)** · [Published releases](https://github.com/davidebocca2003-boop/yt-dlp-GUI/releases)
 
-![La finestra di Scarica video con una playlist aperta e la coda in basso](assets/screenshot.png)
+![gui-dlp in English with a playlist open and the download queue below](assets/screenshot.png)
 
-## Utilizzo
+## Install on Linux
 
-Incollare il link e selezionare **Analizza**. Per una playlist, spuntare i video da scaricare. Usare **Solo audio** per salvare la traccia audio.
+On Debian or Ubuntu, install the system dependencies, then run the installer from the extracted source folder.
 
-Per elaborare più link, inserirli uno per riga in **Accoda link…** e selezionare **Scarica coda**. In **Opzioni e preset…** si possono salvare le impostazioni più usate, scaricare i sottotitoli e organizzare ogni playlist in una cartella dedicata.
+```bash
+sudo apt install python3 python3-gi gir1.2-gtk-3.0 xdg-user-dirs
+/usr/bin/python3 install.py
+```
+
+Open **gui-dlp** from the desktop or the application menu. Select **English** or **Italiano** from the language menu and reopen the app to apply the setting.
+
+The current source ZIP includes the new name and language selector. The published 1.1.1 packages carry the earlier branding. The `.deb` can be installed from the package manager. [1.1.1 release files](https://github.com/davidebocca2003-boop/yt-dlp-GUI/releases/tag/v1.1.1)
+
+## Use gui-dlp
+
+- Paste a link and select **Analyze** to review formats and choose videos from a playlist. Use **Audio only** to keep the audio track.
+- Use **Queue video** after analysis, or **Queue links…** to paste several links at once, one per line. **Download queue** processes them in order.
+- In **Options and presets…**, save settings you reuse, choose an output format, add subtitles or metadata, and organize each playlist in its own folder.
+
+Pending queue entries are restored when the app reopens. Entries added with browser cookies remain available for the current session.
 
 <details>
-<summary>Installazione</summary>
+<summary>Troubleshooting</summary>
 
-**Debian e Ubuntu.** Aprire il file `.deb` con il gestore pacchetti oppure eseguire `sudo apt install ./Scarica-video-Linux.deb` dalla cartella del file. L’app è disponibile nel menu delle applicazioni.
+**Update downloader** installs or updates yt-dlp and Deno on Linux x86-64 and ARM64. For MP3 conversion or merging separate audio and video streams, install FFmpeg with `sudo apt install ffmpeg` and reopen the app.
 
-**Collegamento sulla Scrivania.** Estrarre lo ZIP ed eseguire `/usr/bin/python3 install.py` dalla cartella estratta. Su Debian e Ubuntu, le dipendenze si installano con `sudo apt install python3 python3-gi gir1.2-gtk-3.0 xdg-user-dirs`.
+For sites that require sign-in, gui-dlp can use an existing browser session. [yt-dlp PO Token guide](https://github.com/yt-dlp/yt-dlp/wiki/PO-Token-Guide)
 
-Lo ZIP di `main` usa lo stesso installer e include le modifiche successive alla release 1.1.1, tra cui il ripristino della coda alla riapertura dell’app. [Scarica il sorgente da main](https://github.com/davidebocca2003-boop/yt-dlp-GUI/archive/refs/heads/main.zip) · [Checksum della release](https://github.com/davidebocca2003-boop/yt-dlp-GUI/releases/latest/download/SHA256SUMS)
+The **Details** button shows the error message. Remove personal data before attaching it to a report. [Report an issue](https://github.com/davidebocca2003-boop/yt-dlp-GUI/issues)
 
 </details>
 
 <details>
-<summary>Risoluzione dei problemi</summary>
-
-Su Linux x86-64 e ARM64, **Aggiorna motore** installa o aggiorna yt-dlp e Deno. Per convertire in MP3 o unire flussi audio e video separati, installare FFmpeg con `sudo apt install ffmpeg` e riavviare l’app.
-
-Per i siti che richiedono l’accesso, è possibile usare i cookie di una sessione già aperta nel browser. Le voci accodate con i cookie restano disponibili nella finestra corrente. [Guida PO Token di yt-dlp](https://github.com/yt-dlp/yt-dlp/wiki/PO-Token-Guide)
-
-Il pulsante **Dettagli** mostra il messaggio di errore. Prima di allegarlo a una segnalazione, rimuovere eventuali dati personali. [Segnalazioni su GitHub](https://github.com/davidebocca2003-boop/yt-dlp-GUI/issues)
-
-</details>
-
-<details>
-<summary>Sorgente e test</summary>
+<summary>Source and tests</summary>
 
 ```bash
 /usr/bin/python3 app.py
 /usr/bin/python3 -m unittest discover -s tests -v
 ```
 
-Per i test della finestra serve un display GTK o `xvfb-run`. [Changelog](CHANGELOG.md)
+The interface tests require a GTK display or `xvfb-run`. [Changelog](CHANGELOG.md)
 
 </details>
 
-Il progetto utilizza yt-dlp, Deno e FFmpeg. Codex di OpenAI è stato utilizzato come assistente per il codice, i test e la documentazione. [yt-dlp](https://github.com/yt-dlp/yt-dlp) · [Deno](https://github.com/denoland/deno) · [FFmpeg](https://ffmpeg.org/) · [Codex](https://openai.com/codex/)
+gui-dlp uses yt-dlp, Deno, and FFmpeg. OpenAI Codex assisted with the code, tests, and documentation. [yt-dlp](https://github.com/yt-dlp/yt-dlp) · [Deno](https://github.com/denoland/deno) · [FFmpeg](https://ffmpeg.org/) · [Codex](https://openai.com/codex/)
