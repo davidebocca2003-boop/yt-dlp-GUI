@@ -39,10 +39,12 @@ class DownloaderWindow(Gtk.Window):
         self.set_icon_from_file(str(ICON))
         self.set_border_width(18)
         self.connect("destroy", self.close)
-        local_bin = str(Path.home() / ".local/bin")
-        os.environ["PATH"] = os.pathsep.join((str(app_data_dir() / "bin"), local_bin, os.environ.get("PATH", os.defpath)))
-        self.binary = shutil.which("yt-dlp")
-        self.can_merge = bool(shutil.which("ffmpeg"))
+        self.engine_path = os.pathsep.join((
+            str(app_data_dir() / "bin"), str(Path.home() / ".local/bin"),
+            os.environ.get("PATH", os.defpath),
+        ))
+        self.binary = shutil.which("yt-dlp", path=self.engine_path)
+        self.can_merge = bool(shutil.which("ffmpeg", path=self.engine_path))
         self.loaded_url = None
         self.loaded_title = ""
         self.process = None
@@ -145,7 +147,7 @@ class DownloaderWindow(Gtk.Window):
         self.folder.connect("file-set", self.remember_preferences)
         self.mode.connect("changed", self.remember_preferences)
         settings.pack_start(self.folder, True, True, 0)
-        self.open_folder_button = self.button(settings, "Apri cartella", self.open_folder)
+        self.button(settings, "Apri cartella", self.open_folder)
         self.download_button = self.button(settings, "Scarica", self.download)
         self.download_button.get_style_context().add_class("suggested-action")
         self.add_queue_button = self.button(settings, "Accoda video", self.enqueue_selection)
@@ -309,7 +311,7 @@ class DownloaderWindow(Gtk.Window):
         previous = self.quality.get_active_id()
         self.choices = format_choices(selection, mode, self.can_merge)
         self.quality.remove_all()
-        for key, (label, _) in self.choices.items():
+        for key, label in self.choices.items():
             self.quality.append(key, label)
         if self.choices:
             preset_mode, preset_quality = self.preset_quality
@@ -620,7 +622,7 @@ class DownloaderWindow(Gtk.Window):
         )
 
     def engine_updated(self, output, _):
-        self.binary = shutil.which("yt-dlp")
+        self.binary = shutil.which("yt-dlp", path=self.engine_path)
         self.link_changed()
         self.status.set_text(output.strip() or "Motore aggiornato. Premi Analizza per riprovare.")
 
@@ -637,7 +639,7 @@ class DownloaderWindow(Gtk.Window):
             return False
         try:
             self.process = subprocess.Popen(
-                command, stdout=subprocess.PIPE,
+                command, env=dict(os.environ, PATH=self.engine_path), stdout=subprocess.PIPE,
                 stderr=subprocess.PIPE if result_callback else subprocess.STDOUT,
                 text=True, encoding="utf-8", errors="replace", start_new_session=True,
             )
@@ -719,8 +721,6 @@ class DownloaderWindow(Gtk.Window):
 
     def close(self, *_):
         self.stop_process(self.process, signal.SIGKILL)
-        if Gtk.main_level():
-            Gtk.main_quit()
 
 
 class OptionsDialog(Gtk.Dialog):

@@ -24,10 +24,7 @@ def preferences_file():
 
 
 def load_preferences():
-    try:
-        values = json.loads(preferences_file().read_text(encoding="utf-8"))
-    except (OSError, ValueError):
-        return {}
+    values = read_json(preferences_file(), {})
     if not isinstance(values, dict):
         return {}
     preferences = {}
@@ -41,6 +38,13 @@ def load_preferences():
 
 def save_preferences(folder, mode):
     write_json(preferences_file(), {"folder": folder, "mode": mode})
+
+
+def read_json(path, fallback):
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return fallback
 
 
 def write_json(path, data):
@@ -91,15 +95,13 @@ def format_choices(entries, mode, can_merge):
         return {}
     common = set.intersection(*(values for _, values in availability))
     if mode == "video":
-        choices = {"best": ("Migliore per ogni video", best_format_args(mode, can_merge))}
-        for height in sorted(common, reverse=True):
-            choices[str(height)] = (f"{height}p", format_args_for(mode, str(height), can_merge))
+        choices = {"best": "Migliore per ogni video"}
+        choices.update((str(height), f"{height}p") for height in sorted(common, reverse=True))
         return choices
-    choices = {"best": ("Migliore per ogni elemento", best_format_args(mode, can_merge))}
-    for extension in sorted(common):
-        choices[extension] = (f"{extension.upper()} originale", format_args_for(mode, extension, False))
+    choices = {"best": "Migliore per ogni elemento"}
+    choices.update((ext, f"{ext.upper()} originale") for ext in sorted(common))
     if can_merge:
-        choices["mp3"] = ("MP3", format_args_for(mode, "mp3", can_merge))
+        choices["mp3"] = "MP3"
     return choices
 
 
@@ -154,12 +156,6 @@ def queued_links(text):
     return links, len(lines) - len(links)
 
 
-def best_format_args(mode, can_merge):
-    if mode == "audio":
-        return ["-f", "ba/b", "-x"] if can_merge else ["-f", "ba"]
-    return ["-f", "bv*+ba/b" if can_merge else "b"]
-
-
 def download_args(url, folder, mode, quality, format_args, playlist_option, selected=(), *, group_playlist=False):
     if mode == "audio":
         suffix = " [audio]"
@@ -180,12 +176,14 @@ def download_args(url, folder, mode, quality, format_args, playlist_option, sele
 
 
 def format_args_for(mode, quality, can_merge):
-    if quality == "best":
-        return best_format_args(mode, can_merge)
     if mode == "audio":
+        if quality == "best":
+            return ["-f", "ba/b", "-x"] if can_merge else ["-f", "ba"]
         if quality == "mp3" and can_merge:
             return ["-f", "ba/b", "-x", "--audio-format", "mp3"]
         return ["-f", f"ba[ext={quality}]"]
+    if quality == "best":
+        return ["-f", "bv*+ba/b" if can_merge else "b"]
     limit = f"[height={quality}]"
     return ["-f", f"bv{limit}+ba/b{limit}" if can_merge else f"b{limit}"]
 
@@ -248,10 +246,7 @@ def presets_file():
 
 
 def load_presets():
-    try:
-        records = json.loads(presets_file().read_text(encoding="utf-8"))
-    except (OSError, ValueError):
-        return {}
+    records = read_json(presets_file(), {})
     if not isinstance(records, dict):
         return {}
     result = {}
@@ -336,12 +331,11 @@ def save_queue(entries):
 
 
 def load_queue():
-    try:
-        records = json.loads(queue_file().read_text(encoding="utf-8"))
-    except (OSError, ValueError):
+    records = read_json(queue_file(), [])
+    if not isinstance(records, list):
         return []
     entries = []
-    for record in records if isinstance(records, list) else []:
+    for record in records:
         if not isinstance(record, dict) or type(record.get("failed")) is not bool:
             continue
         data = record.get("job")

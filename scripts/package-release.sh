@@ -17,7 +17,8 @@ deb="Scarica-video-Linux.deb"
 mkdir -p "$out"
 git archive --format=zip --prefix="${package}/" \
     --output="$out/$zip" "$commit" \
-    README.md CHANGELOG.md VERSION app.py core.py install.py update_engine.py assets
+    README.md CHANGELOG.md VERSION app.py core.py install.py update_engine.py assets \
+    packaging/linux/yt-dlp-gui.desktop
 
 staging="$(mktemp -d)"
 trap 'rm -rf -- "$staging"' EXIT

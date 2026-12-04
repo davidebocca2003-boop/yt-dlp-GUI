@@ -38,19 +38,10 @@ def exec_argument(path):
 def launcher_contents(app_dir):
     script = exec_argument(app_dir / "app.py")
     icon = desktop_string(app_dir / "assets/scarica-video.png")
-    return "\n".join((
-        "[Desktop Entry]",
-        "Type=Application",
-        f"Name={NAME}",
-        "Comment=Scarica video, playlist e tracce audio con yt-dlp",
-        "TryExec=/usr/bin/python3",
-        f"Exec=/usr/bin/python3 {script}",
-        f"Icon={icon}",
-        "Terminal=false",
-        "Categories=AudioVideo;",
-        "StartupNotify=false",
-        "",
-    ))
+    template = (SOURCE / "packaging/linux/yt-dlp-gui.desktop").read_text(encoding="utf-8")
+    return template.replace(
+        "Exec=/usr/bin/python3 /usr/share/yt-dlp-gui/app.py", f"Exec=/usr/bin/python3 {script}"
+    ).replace("Icon=/usr/share/yt-dlp-gui/assets/scarica-video.png", f"Icon={icon}")
 
 
 def write_launcher(path, contents, executable=False):

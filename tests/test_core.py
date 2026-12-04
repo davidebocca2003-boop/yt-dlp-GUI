@@ -4,7 +4,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from core import failure_message, format_choices, is_web_url, load_preferences, playlist_rows, save_preferences, thumbnails
+from core import failure_message, format_args_for, format_choices, is_web_url, load_preferences, playlist_rows, save_preferences, thumbnails
 
 
 VIDEO = {"vcodec": "h264", "acodec": "aac", "height": 360, "ext": "mp4"}
@@ -17,7 +17,8 @@ class FormatTests(unittest.TestCase):
     def test_exact_quality_requires_merge_for_separate_streams(self):
         media = [{"formats": [VIDEO, HD_VIDEO, AUDIO]}]
         self.assertEqual(list(format_choices(media, "video", False)), ["best", "360"])
-        self.assertEqual(format_choices(media, "video", True)["1080"][1],
+        self.assertIn("1080", format_choices(media, "video", True))
+        self.assertEqual(format_args_for("video", "1080", True),
                          ["-f", "bv[height=1080]+ba/b[height=1080]"])
 
     def test_only_qualities_shared_by_checked_playlist_entries(self):
@@ -27,9 +28,11 @@ class FormatTests(unittest.TestCase):
 
     def test_original_audio_and_mp3(self):
         media = [{"formats": [VIDEO, AUDIO]}]
-        self.assertEqual(format_choices(media, "audio", False)["m4a"][1], ["-f", "ba[ext=m4a]"])
+        self.assertIn("m4a", format_choices(media, "audio", False))
+        self.assertEqual(format_args_for("audio", "m4a", False), ["-f", "ba[ext=m4a]"])
         self.assertNotIn("mp3", format_choices(media, "audio", False))
-        self.assertEqual(format_choices(media, "audio", True)["mp3"][1][-2:], ["--audio-format", "mp3"])
+        self.assertIn("mp3", format_choices(media, "audio", True))
+        self.assertEqual(format_args_for("audio", "mp3", True)[-2:], ["--audio-format", "mp3"])
         self.assertEqual(format_choices([{"formats": [VIDEO]}], "audio", False), {})
 
     def test_protected_formats_are_not_offered(self):
