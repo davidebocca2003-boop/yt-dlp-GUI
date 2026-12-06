@@ -1,0 +1,47 @@
+name: Publish release
+
+on:
+  push:
+    branches: [main]
+    paths: [VERSION]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: gui-dlp-release
+  cancel-in-progress: false
+
+jobs:
+  test:
+    if: github.ref == 'refs/heads/main'
+    uses: ./.github/workflows/tests.yml
+
+  publish:
+    needs: test
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Build Linux packages
+        run: bash scripts/package-release.sh "$GITHUB_SHA"
+      - name: Publish on GitHub
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tag="v$(cat VERSION)"
+          if gh release view "$tag" > /dev/null 2>&1; then
+            echo "Release $tag already exists."
+            exit 0
+          fi
+          display_version="${tag#v}"
+          display_version="${display_version%.0}"
+          gh release create "$tag" \
+            dist/gui-dlp-linux.deb dist/gui-dlp-linux.zip dist/SHA256SUMS \
+            --target "$GITHUB_SHA" --title "gui-dlp $display_version" \
+            --notes-file dist/release-notes.md
