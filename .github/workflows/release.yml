@@ -43,5 +43,5 @@ jobs:
           display_version="${display_version%.0}"
           gh release create "$tag" \
             dist/gui-dlp-linux.deb dist/gui-dlp-linux.zip dist/SHA256SUMS \
-            --target "$GITHUB_SHA" --title "gui-dlp $display_version" \
+            --target "$GITHUB_SHA" --latest --title "gui-dlp $display_version" \
             --notes-file dist/release-notes.md

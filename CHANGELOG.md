@@ -1,6 +1,8 @@
 # Changelog
 
-## On main, after 1.1.1
+## 1.0.0
+
+First published Linux packages under the **gui-dlp** name. The installer and application menu use the new name.
 
 ### Interface and localization
 
