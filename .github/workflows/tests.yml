@@ -18,6 +18,6 @@ jobs:
       - name: Install test dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends python3-gi gir1.2-gtk-3.0 xvfb xauth desktop-file-utils
-      - name: Test the application and installer
+          sudo apt-get install -y --no-install-recommends python3-gi gir1.2-gtk-3.0 xvfb xauth desktop-file-utils yt-dlp ffmpeg
+      - name: Test the app, installer, and local downloads
         run: xvfb-run -a /usr/bin/python3 -m unittest discover -s tests -v
