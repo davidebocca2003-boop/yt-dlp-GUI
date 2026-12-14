@@ -115,6 +115,10 @@ def format_choices(entries, mode, can_merge):
 
 def failure_message(errors, returncode):
     messages = "\n".join(errors).lower()
+    if "the stream detected by firefox is drm-protected" in messages:
+        return _("The stream detected by Firefox is DRM-protected.")
+    if "could not download a playable stream detected by firefox" in messages:
+        return _("Could not download a playable stream detected by Firefox.")
     if any(marker in messages for marker in (
         "failed to resolve", "name or service not known", "temporary failure in name resolution",
     )):

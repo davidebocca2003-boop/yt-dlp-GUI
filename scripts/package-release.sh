@@ -17,7 +17,7 @@ deb="gui-dlp-linux.deb"
 mkdir -p "$out"
 git archive --format=zip --prefix="${package}/" \
     --output="$out/$zip" "$commit" \
-    README.md CHANGELOG.md VERSION app.py core.py i18n.py install.py update_engine.py assets \
+    README.md CHANGELOG.md VERSION app.py core.py i18n.py install.py update_engine.py stream_download.py stream_capture.js assets \
     packaging/linux/yt-dlp-gui.desktop
 
 staging="$(mktemp -d)"
@@ -25,7 +25,7 @@ trap 'rm -rf -- "$staging"' EXIT
 app="$staging/usr/share/yt-dlp-gui"
 applications="$staging/usr/share/applications"
 mkdir -p "$app" "$applications" "$staging/DEBIAN"
-git archive "$commit" VERSION app.py core.py i18n.py update_engine.py assets/gui-dlp.png | tar -xf - -C "$app"
+git archive "$commit" VERSION app.py core.py i18n.py update_engine.py stream_download.py stream_capture.js assets/gui-dlp.png | tar -xf - -C "$app"
 git show "${commit}:packaging/linux/control" | sed "s/@VERSION@/$version/" > "$staging/DEBIAN/control"
 git show "${commit}:packaging/linux/yt-dlp-gui.desktop" > "$applications/yt-dlp-gui.desktop"
 chmod 0755 "$staging"

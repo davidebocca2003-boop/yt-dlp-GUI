@@ -25,6 +25,8 @@ def translate(message, **values):
 
 
 ITALIAN = {
+    "Could not download a playable stream detected by Firefox.": "Non è stato possibile scaricare un flusso riproducibile rilevato da Firefox.",
+    "The stream detected by Firefox is DRM-protected.": "Il flusso rilevato da Firefox è protetto da DRM.",
     " Duplicates skipped: {count}.": " Duplicati saltati: {count}.",
     " Invalid lines skipped: {invalid}.": " Righe non valide ignorate: {invalid}.",
     " Links that use cookies stay in this window.": " I link con cookie restano in questa finestra.",

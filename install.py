@@ -10,7 +10,7 @@ from core import APP_ID, app_data_dir, user_directory
 
 
 SOURCE = Path(__file__).resolve().parent
-FILES = ("VERSION", "app.py", "core.py", "i18n.py", "update_engine.py", "assets/gui-dlp.png")
+FILES = ("VERSION", "app.py", "core.py", "i18n.py", "update_engine.py", "stream_download.py", "stream_capture.js", "assets/gui-dlp.png")
 NAME = "gui-dlp"
 
 

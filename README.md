@@ -23,8 +23,14 @@ In gui-dlp, use **Update downloader** to install or update yt-dlp. MP3 conversio
 
 [Current release](https://github.com/davidebocca2003-boop/yt-dlp-GUI/releases/latest) · [SHA-256 checksums](https://github.com/davidebocca2003-boop/yt-dlp-GUI/releases/latest/download/SHA256SUMS) · [Changelog](CHANGELOG.md)
 
+## Download from a web player
+
+Paste a YouTube link, a playlist, or a public page with a web player in the same box. Use **Analyze** to see the available formats, then download directly or add the link to the queue. Choose **Audio only** to keep just the audio.
+
+The [source ZIP](https://github.com/davidebocca2003-boop/yt-dlp-GUI/archive/refs/heads/main.zip) includes automatic stream detection for pages yt-dlp cannot read directly. It uses Firefox in the background to detect streams such as HLS and DASH. On Debian-based systems, install Firefox and run `sudo apt install nodejs node-ws ffmpeg` to enable it. Browser detection supports public streams without DRM. Subtitles depend on the stream, and JSON metadata export is unavailable for browser-detected links.
+
 ## Development
 
-Run `xvfb-run -a /usr/bin/python3 -m unittest discover -s tests -v` to test the interface, installer, and download options. With yt-dlp and FFmpeg installed, the tests also download a local sample with subtitles and metadata and check the resulting MP3. They use local files and do not contact YouTube.
+Run `xvfb-run -a /usr/bin/python3 -m unittest discover -s tests -v` and `node --test tests/test_stream_capture.js`. The integration tests use local samples, including HLS and DASH served to Firefox.
 
 Built around [yt-dlp](https://github.com/yt-dlp/yt-dlp). [Codex](https://openai.com/codex/) assisted with the code, tests, and documentation.

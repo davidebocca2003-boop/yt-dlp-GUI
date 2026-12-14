@@ -654,7 +654,7 @@ class DownloaderWindow(Gtk.Window):
             browser = self.cookies.get_active_id()
         if browser != "none":
             command.extend(["--cookies-from-browser", browser])
-        return self.launch(command + args, message, result_callback)
+        return self.launch([sys.executable, str(APP_DIR / "stream_download.py"), *command, *args], message, result_callback)
 
     def launch(self, command, message, result_callback):
         if self.process is not None:
