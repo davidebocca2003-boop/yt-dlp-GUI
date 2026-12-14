@@ -1,36 +1,38 @@
 # gui-dlp
 
-gui-dlp is a Linux desktop app for yt-dlp. Use it to pick videos from a playlist, save audio on its own, or put several links in a queue. The queue retains unfinished downloads when the app is closed, except for entries using browser cookies.
+gui-dlp is a Linux desktop app for yt-dlp. Paste a video, a YouTube playlist, or a supported web player link to see the available formats. Download the video, save just the audio, or add it to the queue.
 
-**[Download gui-dlp for Linux](https://github.com/davidebocca2003-boop/yt-dlp-GUI/releases/latest)**
+**[Download gui-dlp for Linux](https://github.com/davidebocca2003-boop/yt-dlp-GUI/releases/latest)** · [Changelog](CHANGELOG.md)
 
 ![gui-dlp showing a playlist and its download queue](assets/screenshot.png)
 
-## Download and install
+## Install
 
-**Debian or Ubuntu.** Open the `.deb` with the package manager. Once installed, **gui-dlp** appears in the application menu. [Download the .deb](https://github.com/davidebocca2003-boop/yt-dlp-GUI/releases/latest/download/gui-dlp-linux.deb)
+**Linux Mint, Ubuntu, and Debian.** Open the `.deb` with your package manager and launch **gui-dlp** from the application menu. [Download the DEB](https://github.com/davidebocca2003-boop/yt-dlp-GUI/releases/latest/download/gui-dlp-linux.deb)
 
-**Desktop shortcut.** Extract the release ZIP and run the installer from the extracted folder. On Debian or Ubuntu, install the dependencies first if needed. [Download the ZIP](https://github.com/davidebocca2003-boop/yt-dlp-GUI/releases/latest/download/gui-dlp-linux.zip)
+**Desktop shortcut.** Extract the ZIP and run the following commands from the extracted folder. The installer adds gui-dlp to your desktop and application menu. [Download the ZIP](https://github.com/davidebocca2003-boop/yt-dlp-GUI/releases/latest/download/gui-dlp-linux.zip)
 
 ```bash
-sudo apt install python3 python3-gi gir1.2-gtk-3.0 xdg-user-dirs
+sudo apt install python3 python3-gi gir1.2-gtk-3.0 xdg-user-dirs ffmpeg
 /usr/bin/python3 install.py
 ```
 
-If the package manager reports that a higher-numbered build is already installed, run `sudo apt install --allow-downgrades ./gui-dlp-linux.deb` from the directory containing the downloaded file.
+Use **Update downloader** in gui-dlp to install or update yt-dlp. FFmpeg is required for MP3 conversion and merging separate video and audio streams. [SHA-256 checksums](https://github.com/davidebocca2003-boop/yt-dlp-GUI/releases/latest/download/SHA256SUMS)
 
-In gui-dlp, use **Update downloader** to install or update yt-dlp. MP3 conversion and merging separate streams require FFmpeg (`sudo apt install ffmpeg`). To switch between English and Italian, change **Language** and reopen the app.
+## Download a video or playlist
 
-[Current release](https://github.com/davidebocca2003-boop/yt-dlp-GUI/releases/latest) · [SHA-256 checksums](https://github.com/davidebocca2003-boop/yt-dlp-GUI/releases/latest/download/SHA256SUMS) · [Changelog](CHANGELOG.md)
+Paste a link and click **Analyze**. Choose a format or select the videos you want from the playlist. Click **Download** to start now or add the selection to the queue. Unfinished downloads stay in the queue when you close the app. Entries that use browser cookies stay in the current session.
+
+Choose **Language** and reopen gui-dlp to switch between English and Italian.
 
 ## Download from a web player
 
-Paste a YouTube link, a playlist, or a public page with a web player in the same box. Use **Analyze** to see the available formats, then download directly or add the link to the queue. Choose **Audio only** to keep just the audio.
+Paste the page URL in the same box. If yt-dlp cannot read the page directly, gui-dlp opens it in Firefox in the background to find the stream. You can then download it, choose **Audio only**, or add the page to the queue.
 
-The [source ZIP](https://github.com/davidebocca2003-boop/yt-dlp-GUI/archive/refs/heads/main.zip) includes automatic stream detection for pages yt-dlp cannot read directly. It uses Firefox in the background to detect streams such as HLS and DASH. On Debian-based systems, install Firefox and run `sudo apt install nodejs node-ws ffmpeg` to enable it. Browser detection supports public streams without DRM. Subtitles depend on the stream, and JSON metadata export is unavailable for browser-detected links.
+The DEB recommends Firefox, Node.js, and the `ws` module for stream detection. If you installed from the ZIP, install Firefox and run `sudo apt install nodejs node-ws`. Browser detection works with public streams without DRM. Subtitles depend on the stream. JSON metadata export is unavailable for streams detected by Firefox.
 
 ## Development
 
-Run `xvfb-run -a /usr/bin/python3 -m unittest discover -s tests -v` and `node --test tests/test_stream_capture.js`. The integration tests use local samples, including HLS and DASH served to Firefox.
+Run `xvfb-run -a /usr/bin/python3 -m unittest discover -s tests -v` and `node --test tests/test_stream_capture.js`. The integration tests serve HLS, DASH, and MP4 fixtures locally and check the downloaded files with FFprobe.
 
 Built around [yt-dlp](https://github.com/yt-dlp/yt-dlp). [Codex](https://openai.com/codex/) assisted with the code, tests, and documentation.

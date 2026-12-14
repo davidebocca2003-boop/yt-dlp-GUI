@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.1.0
+
+- Paste a public web player link into gui-dlp. If yt-dlp cannot read the page directly, gui-dlp opens it in Firefox in the background to find the stream. The same link works for analysis, direct downloads, and the queue.
+- Browser-detected streams support format selection and audio-only downloads. Firefox, Node.js, and the `ws` module are required for stream detection.
+- The Linux ZIP and DEB both include stream detection. This feature supports public streams without DRM. Subtitles depend on the stream, and JSON metadata export is unavailable for links resolved by Firefox.
+
 ## 1.0.0
 
 First published build named **gui-dlp**, with the same name in the desktop launcher and application menu.
